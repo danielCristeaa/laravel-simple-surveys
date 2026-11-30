@@ -6,6 +6,7 @@ namespace DanielCristea\SimpleSurveys\Http\Controllers;
 
 use DanielCristea\SimpleSurveys\Events\SurveySeen;
 use DanielCristea\SimpleSurveys\Models\SurveyImpression;
+use DanielCristea\SimpleSurveys\Models\SurveyRecord;
 use DanielCristea\SimpleSurveys\Services\SurveyEligibilityResolver;
 use DanielCristea\SimpleSurveys\Services\SurveyRegistry;
 use DanielCristea\SimpleSurveys\Services\SurveySynchronizer;
@@ -58,7 +59,7 @@ final class SurveyImpressionController
         }
 
         /** @var SurveyImpression|null $createdImpression */
-        $createdImpression = DB::transaction(function () use ($survey, $user): ?SurveyImpression {
+        $createdImpression = DB::connection((new SurveyRecord)->getConnectionName())->transaction(function () use ($survey, $user): ?SurveyImpression {
             $record = $this->synchronizer->sync($survey);
             $now = now();
 

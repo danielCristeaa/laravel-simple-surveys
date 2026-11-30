@@ -16,6 +16,7 @@ php artisan vendor:publish --tag="simple-surveys-config"
 
 | Key | Default | Description |
 | :--- | :--- | :--- |
+| `connection` | `null` | Database connection name (`SIMPLE_SURVEYS_DB_CONNECTION`) used by package migrations, Eloquent models, and transactions (`null` uses your application's default connection). `Survey::target()` query callbacks still execute against the host `User` model's own connection. |
 | `tables.surveys` | `'simple_surveys'` | Table storing synced survey definitions and appearance overrides. |
 | `tables.questions` | `'simple_survey_questions'` | Table storing synced survey questions and constraints. |
 | `tables.responses` | `'simple_survey_responses'` | Table storing respondent submissions and metadata. |

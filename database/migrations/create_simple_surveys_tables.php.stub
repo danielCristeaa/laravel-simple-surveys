@@ -10,6 +10,8 @@ return new class extends Migration
 {
     public function up(): void
     {
+        $connection = $this->resolveConnection();
+
         /** @var string $surveysTable */
         $surveysTable = config('simple-surveys.tables.surveys', 'simple_surveys');
 
@@ -34,7 +36,7 @@ return new class extends Migration
         /** @var string $keyType */
         $keyType = config('simple-surveys.respondent_key_type', 'id');
 
-        Schema::create($surveysTable, function (Blueprint $table): void {
+        Schema::connection($connection)->create($surveysTable, function (Blueprint $table): void {
             $table->id();
             $table->string('key')->unique();
             $table->string('title');
@@ -49,7 +51,7 @@ return new class extends Migration
             $table->timestamps();
         });
 
-        Schema::create($questionsTable, function (Blueprint $table) use ($surveysTable): void {
+        Schema::connection($connection)->create($questionsTable, function (Blueprint $table) use ($surveysTable): void {
             $table->id();
             $table->foreignId('survey_id')->constrained($surveysTable)->cascadeOnDelete();
             $table->string('key');
@@ -66,7 +68,7 @@ return new class extends Migration
             $table->unique(['survey_id', 'key'], 'lss_survey_question_unique');
         });
 
-        Schema::create($responsesTable, function (Blueprint $table) use ($surveysTable, $keyType): void {
+        Schema::connection($connection)->create($responsesTable, function (Blueprint $table) use ($surveysTable, $keyType): void {
             $table->id();
             $table->foreignId('survey_id')->constrained($surveysTable)->cascadeOnDelete();
 
@@ -85,7 +87,7 @@ return new class extends Migration
             );
         });
 
-        Schema::create($answersTable, function (Blueprint $table) use ($responsesTable, $questionsTable): void {
+        Schema::connection($connection)->create($answersTable, function (Blueprint $table) use ($responsesTable, $questionsTable): void {
             $table->id();
             $table->foreignId('response_id')->constrained($responsesTable)->cascadeOnDelete();
             $table->foreignId('question_id')->constrained($questionsTable)->cascadeOnDelete();
@@ -98,7 +100,7 @@ return new class extends Migration
             $table->index(['question_id', 'value_numeric'], 'lss_answer_question_numeric_index');
         });
 
-        Schema::create($dismissalsTable, function (Blueprint $table) use ($surveysTable, $keyType): void {
+        Schema::connection($connection)->create($dismissalsTable, function (Blueprint $table) use ($surveysTable, $keyType): void {
             $table->id();
             $table->foreignId('survey_id')->constrained($surveysTable)->cascadeOnDelete();
 
@@ -119,7 +121,7 @@ return new class extends Migration
             );
         });
 
-        Schema::create($opensTable, function (Blueprint $table) use ($surveysTable, $keyType): void {
+        Schema::connection($connection)->create($opensTable, function (Blueprint $table) use ($surveysTable, $keyType): void {
             $table->id();
             $table->foreignId('survey_id')->constrained($surveysTable)->cascadeOnDelete();
 
@@ -140,7 +142,7 @@ return new class extends Migration
             );
         });
 
-        Schema::create($impressionsTable, function (Blueprint $table) use ($surveysTable, $keyType): void {
+        Schema::connection($connection)->create($impressionsTable, function (Blueprint $table) use ($surveysTable, $keyType): void {
             $table->id();
             $table->foreignId('survey_id')->constrained($surveysTable)->cascadeOnDelete();
 
@@ -162,6 +164,8 @@ return new class extends Migration
 
     public function down(): void
     {
+        $connection = $this->resolveConnection();
+
         /** @var string $impressionsTable */
         $impressionsTable = config('simple-surveys.tables.impressions', 'simple_survey_impressions');
 
@@ -183,12 +187,21 @@ return new class extends Migration
         /** @var string $surveysTable */
         $surveysTable = config('simple-surveys.tables.surveys', 'simple_surveys');
 
-        Schema::dropIfExists($impressionsTable);
-        Schema::dropIfExists($opensTable);
-        Schema::dropIfExists($dismissalsTable);
-        Schema::dropIfExists($answersTable);
-        Schema::dropIfExists($responsesTable);
-        Schema::dropIfExists($questionsTable);
-        Schema::dropIfExists($surveysTable);
+        Schema::connection($connection)->dropIfExists($impressionsTable);
+        Schema::connection($connection)->dropIfExists($opensTable);
+        Schema::connection($connection)->dropIfExists($dismissalsTable);
+        Schema::connection($connection)->dropIfExists($answersTable);
+        Schema::connection($connection)->dropIfExists($responsesTable);
+        Schema::connection($connection)->dropIfExists($questionsTable);
+        Schema::connection($connection)->dropIfExists($surveysTable);
+    }
+
+    private function resolveConnection(): ?string
+    {
+        $configured = config('simple-surveys.connection');
+
+        return is_string($configured) && $configured !== ''
+            ? $configured
+            : null;
     }
 };

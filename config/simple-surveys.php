@@ -7,6 +7,18 @@ use DanielCristea\SimpleSurveys\Notifications\SurveySubmittedNotification;
 return [
     /*
     |--------------------------------------------------------------------------
+    | Database Connection
+    |--------------------------------------------------------------------------
+    |
+    | The database connection name used by Simple Surveys migrations, Eloquent
+    | models, and transactions. Leave null to use your application's default
+    | database connection.
+    |
+    */
+    'connection' => env('SIMPLE_SURVEYS_DB_CONNECTION'),
+
+    /*
+    |--------------------------------------------------------------------------
     | Database Table Names
     |--------------------------------------------------------------------------
     |

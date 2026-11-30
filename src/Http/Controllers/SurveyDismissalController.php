@@ -111,7 +111,7 @@ final class SurveyDismissalController
     {
         for ($attempt = 0; $attempt < 3; $attempt++) {
             try {
-                return DB::transaction(function () use ($survey, $user, $source): array {
+                return DB::connection((new SurveyRecord)->getConnectionName())->transaction(function () use ($survey, $user, $source): array {
                     $record = $this->synchronizer->sync($survey);
 
                     $existing = SurveyDismissal::query()

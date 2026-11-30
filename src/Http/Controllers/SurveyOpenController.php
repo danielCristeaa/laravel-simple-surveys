@@ -6,6 +6,7 @@ namespace DanielCristea\SimpleSurveys\Http\Controllers;
 
 use DanielCristea\SimpleSurveys\Events\SurveyOpened;
 use DanielCristea\SimpleSurveys\Models\SurveyOpen;
+use DanielCristea\SimpleSurveys\Models\SurveyRecord;
 use DanielCristea\SimpleSurveys\Services\SurveyEligibilityResolver;
 use DanielCristea\SimpleSurveys\Services\SurveyRegistry;
 use DanielCristea\SimpleSurveys\Services\SurveySynchronizer;
@@ -74,7 +75,7 @@ final class SurveyOpenController
     {
         for ($attempt = 0; $attempt < 3; $attempt++) {
             try {
-                return DB::transaction(function () use ($survey, $user): SurveyOpen {
+                return DB::connection((new SurveyRecord)->getConnectionName())->transaction(function () use ($survey, $user): SurveyOpen {
                     $record = $this->synchronizer->sync($survey);
                     $now = now();
 

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace DanielCristea\SimpleSurveys\Models;
 
 use Carbon\CarbonInterface;
+use DanielCristea\SimpleSurveys\Models\Concerns\ResolvesRespondentConnection;
+use DanielCristea\SimpleSurveys\Models\Concerns\UsesConfiguredConnection;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -25,6 +27,9 @@ use Illuminate\Database\Eloquent\Relations\MorphTo;
  */
 class SurveyDismissal extends Model
 {
+    use ResolvesRespondentConnection;
+    use UsesConfiguredConnection;
+
     /** @var list<string> */
     protected $fillable = [
         'survey_id',

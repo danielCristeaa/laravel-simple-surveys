@@ -145,7 +145,7 @@ final class SurveySubmissionController
 
         while (true) {
             try {
-                return DB::transaction(function () use ($survey, $user, $answers, $metadata, $existingDismissal): SurveyResponse {
+                return DB::connection((new SurveyRecord)->getConnectionName())->transaction(function () use ($survey, $user, $answers, $metadata, $existingDismissal): SurveyResponse {
                     $record = $this->synchronizer->sync($survey);
 
                     if ($existingDismissal !== null) {

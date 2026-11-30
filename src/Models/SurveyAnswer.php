@@ -6,6 +6,7 @@ namespace DanielCristea\SimpleSurveys\Models;
 
 use Carbon\CarbonInterface;
 use DanielCristea\SimpleSurveys\Enums\QuestionType;
+use DanielCristea\SimpleSurveys\Models\Concerns\UsesConfiguredConnection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -23,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  */
 class SurveyAnswer extends Model
 {
+    use UsesConfiguredConnection;
+
     /** @var list<string> */
     protected $fillable = [
         'response_id',

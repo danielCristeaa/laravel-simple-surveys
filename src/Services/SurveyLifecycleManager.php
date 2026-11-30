@@ -66,7 +66,7 @@ final class SurveyLifecycleManager
         }
 
         if ($record !== null) {
-            DB::transaction(static function () use ($record): void {
+            DB::connection($record->getConnectionName())->transaction(static function () use ($record): void {
                 $responseIds = $record->responses()->pluck('id');
 
                 if ($responseIds->isNotEmpty()) {
