@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [1.0.0] - TBD
+## [1.0.0] - 2026-11-30
 
 ### Added
 - Code-first fluent `Survey`, `Question`, and `SurveyDefinition` API with 8 input types (`text`, `textarea`, `number`, `select`, `radio`, `checkbox`, `rating`, `boolean`), rating scale anchor labels (`->scaleLabels()`), `Question::nps()` shorthand, and conditional follow-up visibility (`->when(...)`).
