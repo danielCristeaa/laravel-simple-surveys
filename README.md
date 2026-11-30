@@ -14,14 +14,14 @@ A lightweight, code-first Laravel package for running targeted in-app surveys wi
 
 ## Features
 
-- **Code-first fluent API:** Define surveys, 8 input types, and conditional follow-ups (`->when(...)`) directly in PHP or `SurveyDefinition` classes.
-- **Drop-in Blade widget:** Mount `<x-simple-surveys::widget />` once—zero JS build step, zero CSS leaks, light/dark/auto themes, 5 placements (including centered modal), and Inertia/Livewire `dynamic` SPA mode.
-- **Headless JSON API:** Built-in endpoints for React, Vue, Next.js, Nuxt, or mobile apps over Sanctum/Passport.
+- **Code-first fluent API:** Define surveys, 8 input types (plus `Question::nps()` & rating `scaleLabels()`), conditional follow-ups (`->when(...)`), and scaffold `SurveyDefinition` classes via `php artisan make:survey`.
+- **Drop-in accessible Blade widget:** Mount `<x-simple-surveys::widget />` once—zero JS build step, zero CSS leaks, WCAG AA keyboard/modal/screen-reader support, light/dark/auto themes, 5 placements (including centered modal), and Inertia/Livewire `dynamic` SPA mode.
+- **Headless JSON API:** Built-in rate-limited (`routes.throttle`) endpoints for React, Vue, Next.js, Nuxt, or mobile apps over Sanctum/Passport.
 - **Flexible styling:** Customize globally or per survey via zero-specificity `--lss-*` CSS custom properties, or visually with a live preview in the Admin **Appearance** tab.
 - **Eloquent & page targeting:** Target authenticated users with real Eloquent queries (`where`, `whereHas`), user predicates, route/path rules, schedules, and dismissal re-prompt cooldowns.
 - **Multi-language ready:** Publishable widget UI strings, convention-based `lang/{locale}/simple-surveys.php` scaffolding (`simple-surveys:translations`), and automatic respondent `locale` recording.
-- **Analytics, webhooks & notifications:** Built-in funnel tracking (seen, opened, abandoned, response/completion rates), browser `CustomEvent`s, tracking context snapshots, signed webhooks, and Mail/Slack submission alerts.
-- **Octane-safe, CSP-ready & strictly typed:** PHP 8.2+, Laravel 11.x / 12.x / 13.x, strict Content-Security-Policy nonce support (zero inline `style`/event attributes), PHPStan Level 8+.
+- **Analytics, webhooks, notifications & GDPR:** Built-in funnel tracking (seen, opened, abandoned, response/completion rates), browser `CustomEvent`s, tracking context snapshots, signed webhooks, Mail/Slack submission alerts, and `forgetRespondent()` / `anonymizeRespondent()` privacy helpers.
+- **Production-hardened & strictly typed:** PHP 8.2+, Laravel 11.x / 12.x / 13.x, Octane-safe, strict CSP nonce support (zero inline `style`/event attributes), custom DB `connection` support, and PHPStan Level 8+.
 
 ![Admin Results Dashboard overview](docs/assets/admin-overview.png)
 
@@ -127,17 +127,17 @@ Then visit `/simple-surveys/admin` to inspect funnel metrics, inline SVG charts 
 
 | Guide | What You'll Learn |
 | :--- | :--- |
-| [**Defining Surveys**](docs/defining-surveys.md) | `Survey` & `Question` fluent API tables, all 8 question types, `SurveyDefinition` classes, conditional logic (`->when`), and DB syncing |
+| [**Defining Surveys**](docs/defining-surveys.md) | `Survey` & `Question` fluent API tables, all 8 question types, `Question::nps()` & `scaleLabels()`, `php artisan make:survey` & `SurveyDefinition` classes, conditional logic (`->when`), and DB syncing |
 | [**Audience Targeting & Scheduling**](docs/targeting.md) | Eloquent `->target()`, `->targetUser()`, route/path rules (`onRoutes`, `onPaths`), schedules, re-prompt cooldowns, and priority order |
-| [**Customer Widget & SPA Mode**](docs/widget.md) | Component attributes (`position`, `theme`, `icon`, `survey`, `nonce`), Inertia/Livewire `dynamic` mode, CSP nonces, and publishing Blade views |
+| [**Customer Widget & SPA Mode**](docs/widget.md) | Component attributes (`position`, `theme`, `icon`, `survey`, `nonce`), Inertia/Livewire `dynamic` mode, CSP nonces, WCAG AA accessibility, and publishing Blade views |
 | [**Appearance & Styling**](docs/styling.md) | `--lss-*` CSS custom properties, global vs per-survey overrides, style precedence, and the Admin **Appearance** tab |
-| [**Headless / API-Only Setup**](docs/headless-api.md) | Sanctum/Passport Bearer & cookie auth, CORS, JSON endpoints (`?survey=`, `?url=`), `duration_ms`, and a full React example |
+| [**Headless / API-Only Setup**](docs/headless-api.md) | Sanctum/Passport Bearer & cookie auth, CORS, `routes.throttle` rate limiting, JSON endpoints (`?survey=`, `?url=`), `duration_ms`, and a full React example |
 | [**Admin Results Dashboard**](docs/admin-dashboard.md) | Gate authorization, funnel metrics, End/Re-open/Reset controls, CSV exports, programmatic PHP results API (`SimpleSurveys::results()`), and `simple-surveys:results` CLI |
 | [**Localization & Translations**](docs/localization.md) | Publishable widget chrome, `lang/{locale}/simple-surveys.php` scaffolding (`simple-surveys:translations`), and locale recording |
 | [**Analytics, Events & Tracking**](docs/analytics-and-tracking.md) | Browser `CustomEvent`s (GA4/PostHog/Mixpanel), tracking cookies, `resolveTrackingContext`, and Laravel lifecycle events |
 | [**Webhooks & Notifications**](docs/webhooks-and-notifications.md) | Signed lifecycle webhooks (HMAC-SHA256, queues/retries) and Mail/Slack/custom submission notifications |
-| [**Configuration & Artisan Commands**](docs/configuration.md) | Full `config/simple-surveys.php` reference, publish tags, CLI commands, CSP nonces, UUID/ULID respondents, and Octane notes |
-| [**Recipes & Walkthroughs**](docs/recipes.md) | End-to-end walkthroughs for CSAT + Slack alerts, multi-language cohort tracking, Inertia/Livewire SPAs, and multi-theme styling |
+| [**Configuration & Artisan Commands**](docs/configuration.md) | Full `config/simple-surveys.php` reference, custom DB `connection`, rate limiting, GDPR privacy (`forgetRespondent`/`anonymizeRespondent`), publish tags, CLI commands, CSP nonces, UUID/ULID respondents, and Octane notes |
+| [**Recipes & Walkthroughs**](docs/recipes.md) | End-to-end walkthroughs for CSAT + Slack alerts, multi-language cohort tracking, Inertia/Livewire SPAs, multi-theme styling, and GDPR user deletion |
 
 ---
 
