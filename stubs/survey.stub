@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use DanielCristea\SimpleSurveys\Contracts\SurveyDefinition;
+use DanielCristea\SimpleSurveys\Question;
+use DanielCristea\SimpleSurveys\Survey;
+
+final class {{ class }} implements SurveyDefinition
+{
+    public function definition(): Survey
+    {
+        return Survey::make('{{ key }}')
+            ->title('{{ title }}')
+            ->banner('Got 30 seconds? Help us improve!')
+            ->questions([
+                Question::rating('experience', 'How would you rate your experience?')
+                    ->scale(1, 5)
+                    ->required(),
+                Question::textarea('feedback', 'What could we improve?')
+                    ->when('experience', '<=', 3)
+                    ->maxLength(1000),
+            ]);
+    }
+}

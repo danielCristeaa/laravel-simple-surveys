@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace DanielCristea\SimpleSurveys;
 
 use DanielCristea\SimpleSurveys\Console\Commands\ExportSurveyTranslationsCommand;
+use DanielCristea\SimpleSurveys\Console\Commands\MakeSurveyCommand;
 use DanielCristea\SimpleSurveys\Console\Commands\SurveyResultsCommand;
 use DanielCristea\SimpleSurveys\Console\Commands\SyncSurveysCommand;
 use DanielCristea\SimpleSurveys\Events\SurveyDismissed;
@@ -50,6 +51,7 @@ final class SimpleSurveysServiceProvider extends PackageServiceProvider
                 'create_simple_surveys_tables',
             ])
             ->hasCommands([
+                MakeSurveyCommand::class,
                 SyncSurveysCommand::class,
                 ExportSurveyTranslationsCommand::class,
                 SurveyResultsCommand::class,

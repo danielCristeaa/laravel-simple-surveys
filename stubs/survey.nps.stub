@@ -1,0 +1,27 @@
+<?php
+
+declare(strict_types=1);
+
+namespace {{ namespace }};
+
+use DanielCristea\SimpleSurveys\Contracts\SurveyDefinition;
+use DanielCristea\SimpleSurveys\Question;
+use DanielCristea\SimpleSurveys\Survey;
+
+final class {{ class }} implements SurveyDefinition
+{
+    public function definition(): Survey
+    {
+        return Survey::make('{{ key }}')
+            ->title('{{ title }}')
+            ->banner('How likely are you to recommend us?')
+            ->questions([
+                Question::rating('nps', 'How likely are you to recommend us to a friend or colleague?')
+                    ->scale(0, 10)
+                    ->required(),
+                Question::textarea('detractor_reason', 'What is the primary reason for your score?')
+                    ->when('nps', '<=', 6)
+                    ->maxLength(1000),
+            ]);
+    }
+}

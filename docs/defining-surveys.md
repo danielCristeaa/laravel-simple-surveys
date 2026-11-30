@@ -38,7 +38,31 @@ SimpleSurveys::register(
 
 ### Class-Based Survey Definitions
 
-For larger applications, move each survey into its own class implementing `DanielCristea\SimpleSurveys\Contracts\SurveyDefinition`:
+For larger applications, move each survey into its own class implementing `DanielCristea\SimpleSurveys\Contracts\SurveyDefinition`.
+
+You can scaffold a new class with Artisan:
+
+```bash
+php artisan make:survey OnboardingFeedbackSurvey
+```
+
+This creates `app/Surveys/OnboardingFeedbackSurvey.php` with a starter rating + conditional follow-up template and key `onboarding-feedback` (derived by stripping a trailing `Survey` suffix and converting to `kebab-case`, or falling back to `survey` when the class name is `Survey`).
+
+Useful options:
+
+```bash
+# Nested namespace (app/Surveys/Billing/ChurnSurvey.php, key: 'churn')
+php artisan make:survey Billing/ChurnSurvey
+
+# Custom survey key
+php artisan make:survey PostPurchaseSurvey --key=checkout-csat
+
+# Generate a 0–10 NPS starter template with detractor follow-up
+php artisan make:survey ProductNpsSurvey --nps
+
+# Overwrite an existing survey class
+php artisan make:survey OnboardingFeedbackSurvey --force
+```
 
 ```php
 namespace App\Surveys;
