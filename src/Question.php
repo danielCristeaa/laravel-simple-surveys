@@ -27,6 +27,10 @@ final class Question
 
     private ?int $maxLength = null;
 
+    private ?string $minLabel = null;
+
+    private ?string $maxLabel = null;
+
     /** @var array<int, mixed> */
     private array $rules = [];
 
@@ -81,6 +85,13 @@ final class Question
     public static function rating(string $key, string $label): self
     {
         return new self($key, QuestionType::Rating, $label);
+    }
+
+    public static function nps(string $key, string $label): self
+    {
+        return self::rating($key, $label)
+            ->scale(0, 10)
+            ->scaleLabels('Not at all likely', 'Extremely likely');
     }
 
     public static function boolean(string $key, string $label): self
@@ -167,6 +178,14 @@ final class Question
 
         $this->min = $min;
         $this->max = $max;
+
+        return $this;
+    }
+
+    public function scaleLabels(?string $minLabel, ?string $maxLabel): self
+    {
+        $this->minLabel = $this->normalizeScaleLabel($minLabel);
+        $this->maxLabel = $this->normalizeScaleLabel($maxLabel);
 
         return $this;
     }
@@ -306,6 +325,16 @@ final class Question
         return $this->maxLength;
     }
 
+    public function getMinLabel(): ?string
+    {
+        return $this->minLabel;
+    }
+
+    public function getMaxLabel(): ?string
+    {
+        return $this->maxLabel;
+    }
+
     /**
      * @return array<int, mixed>
      */
@@ -336,5 +365,16 @@ final class Question
         $this->conditions[] = $condition;
 
         return $this;
+    }
+
+    private function normalizeScaleLabel(?string $label): ?string
+    {
+        if ($label === null) {
+            return null;
+        }
+
+        $trimmed = trim($label);
+
+        return $trimmed !== '' ? $trimmed : null;
     }
 }

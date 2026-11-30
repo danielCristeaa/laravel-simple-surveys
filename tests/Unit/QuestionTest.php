@@ -80,3 +80,54 @@ it('reports question type metadata accurately', function (): void {
         ->and(QuestionType::Rating->isNumeric())->toBeTrue()
         ->and(QuestionType::Boolean->isNumeric())->toBeFalse();
 });
+
+it('configures scaleLabels and normalizes blank strings to null', function (): void {
+    $defaultRating = Question::rating('score', 'Score');
+
+    expect($defaultRating->getMinLabel())->toBeNull()
+        ->and($defaultRating->getMaxLabel())->toBeNull();
+
+    $labeled = Question::rating('score', 'Score')
+        ->scaleLabels('  Poor  ', '  Excellent  ');
+
+    expect($labeled->getMinLabel())->toBe('Poor')
+        ->and($labeled->getMaxLabel())->toBe('Excellent');
+
+    $partial = Question::rating('score', 'Score')
+        ->scaleLabels('   ', 'Max only');
+
+    expect($partial->getMinLabel())->toBeNull()
+        ->and($partial->getMaxLabel())->toBe('Max only');
+
+    $cleared = $labeled->scaleLabels('', null);
+
+    expect($cleared->getMinLabel())->toBeNull()
+        ->and($cleared->getMaxLabel())->toBeNull();
+});
+
+it('creates a 0-10 NPS question with default overridable anchor labels', function (): void {
+    $nps = Question::nps('nps', 'How likely are you to recommend us?');
+
+    expect($nps->type())->toBe(QuestionType::Rating)
+        ->and($nps->getMin())->toBe(0)
+        ->and($nps->getMax())->toBe(10)
+        ->and($nps->getMinLabel())->toBe('Not at all likely')
+        ->and($nps->getMaxLabel())->toBe('Extremely likely');
+
+    $custom = Question::nps('nps_custom', 'Recommend?')
+        ->scaleLabels('Unlikely', 'Definitely')
+        ->required();
+
+    expect($custom->type())->toBe(QuestionType::Rating)
+        ->and($custom->getMin())->toBe(0)
+        ->and($custom->getMax())->toBe(10)
+        ->and($custom->getMinLabel())->toBe('Unlikely')
+        ->and($custom->getMaxLabel())->toBe('Definitely')
+        ->and($custom->isRequired())->toBeTrue();
+
+    $cleared = Question::nps('nps_unlabeled', 'Recommend?')
+        ->scaleLabels(null, '  ');
+
+    expect($cleared->getMinLabel())->toBeNull()
+        ->and($cleared->getMaxLabel())->toBeNull();
+});

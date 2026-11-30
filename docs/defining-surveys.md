@@ -108,7 +108,8 @@ All 8 built-in input types store typed values in the normalized `simple_survey_a
 | `Question::select($key, $label)` | Dropdown `<select>` | `value` | `->options()`, `->placeholder()` |
 | `Question::radio($key, $label)` | Radio button group | `value` | `->options()` |
 | `Question::checkbox($key, $label)` | Multi-select checkboxes | `value_json` | `->options()` |
-| `Question::rating($key, $label)` | Numeric button scale (default `1–5`) | `value`, `value_numeric` | `->scale($min, $max)` |
+| `Question::rating($key, $label)` | Numeric button scale (default `1–5`) | `value`, `value_numeric` | `->scale($min, $max)`, `->scaleLabels($minLabel, $maxLabel)` |
+| `Question::nps($key, $label)` | `0–10` NPS rating (`'Not at all likely'` – `'Extremely likely'`) | `value`, `value_numeric` | `->scaleLabels($minLabel, $maxLabel)`, `->required()` |
 | `Question::boolean($key, $label)` | Yes / No toggle | `value` (`'1'`/`'0'`), `value_numeric` | `->required()` |
 
 ### `Question` Modifier Reference
@@ -123,6 +124,7 @@ All 8 built-in input types store typed values in the normalized `simple_survey_a
 | `->min($min)` / `->max($max)` | `int\|float\|null` | Minimum / maximum numeric bounds. |
 | `->step($step)` | `int\|float\|null` | Numeric step increment for `number` inputs. |
 | `->scale($min, $max)` | `int, int` | Sets rating scale bounds (e.g. `->scale(1, 5)` or `->scale(0, 10)` for NPS). |
+| `->scaleLabels($minLabel, $maxLabel)` | `?string, ?string` | Sets optional anchor labels below a rating scale (blank strings normalize to `null`). |
 | `->maxLength($length)` | `?int` | Maximum character length for `text` / `textarea` questions. |
 | `->rules($rules)` | `array<int, mixed>` | Extra Laravel validation rules merged into the question's ruleset. |
 

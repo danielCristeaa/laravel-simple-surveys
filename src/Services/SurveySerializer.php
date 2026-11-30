@@ -43,6 +43,8 @@ final class SurveySerializer
      *         options: array<string, string>,
      *         min: int|float|null,
      *         max: int|float|null,
+     *         min_label: string|null,
+     *         max_label: string|null,
      *         step: int|float|null,
      *         max_length: int|null,
      *         conditions: array<int, array{question: string, operator: string, value: string|int|float|bool|array<int, string|int|float|bool>}>
@@ -90,6 +92,8 @@ final class SurveySerializer
      *     options: array<string, string>,
      *     min: int|float|null,
      *     max: int|float|null,
+     *     min_label: string|null,
+     *     max_label: string|null,
      *     step: int|float|null,
      *     max_length: int|null,
      *     conditions: array<int, array{question: string, operator: string, value: string|int|float|bool|array<int, string|int|float|bool>}>
@@ -107,6 +111,8 @@ final class SurveySerializer
             'options' => $this->translator->questionOptions($survey, $question, $locale),
             'min' => $question->getMin(),
             'max' => $question->getMax(),
+            'min_label' => $this->translator->questionMinLabel($survey, $question, $locale),
+            'max_label' => $this->translator->questionMaxLabel($survey, $question, $locale),
             'step' => $question->getStep(),
             'max_length' => $question->getMaxLength(),
             'conditions' => array_map(

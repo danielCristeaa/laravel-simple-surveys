@@ -93,6 +93,8 @@ All `POST` routes enforce your configured `routes.middleware` and expect `Accept
         "options": {},
         "min": 1,
         "max": 5,
+        "min_label": "Poor",
+        "max_label": "Excellent",
         "step": null,
         "max_length": null,
         "conditions": []
@@ -107,6 +109,8 @@ All `POST` routes enforce your configured `routes.middleware` and expect `Accept
         "options": {},
         "min": null,
         "max": null,
+        "min_label": null,
+        "max_label": null,
         "step": null,
         "max_length": 1000,
         "conditions": [
@@ -243,11 +247,19 @@ export function SurveyWidget({ apiBase = 'https://api.example.com', token, pathn
               <label>{q.label}{q.required ? ' *' : ''}</label>
               {q.type === 'rating' && (
                 <div>
-                  {Array.from({ length: (q.max ?? 5) - (q.min ?? 1) + 1 }, (_, i) => (q.min ?? 1) + i).map((n) => (
-                    <button key={n} type="button" onClick={() => setAnswer(q.key, n)} aria-pressed={answers[q.key] === n}>
-                      {n}
-                    </button>
-                  ))}
+                  <div>
+                    {Array.from({ length: (q.max ?? 5) - (q.min ?? 1) + 1 }, (_, i) => (q.min ?? 1) + i).map((n) => (
+                      <button key={n} type="button" onClick={() => setAnswer(q.key, n)} aria-pressed={answers[q.key] === n}>
+                        {n}
+                      </button>
+                    ))}
+                  </div>
+                  {(q.min_label || q.max_label) && (
+                    <div className="rating-labels">
+                      <span>{q.min_label ?? ''}</span>
+                      <span>{q.max_label ?? ''}</span>
+                    </div>
+                  )}
                 </div>
               )}
               {q.type === 'select' && (

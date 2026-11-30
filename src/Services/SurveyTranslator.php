@@ -127,48 +127,22 @@ final class SurveyTranslator
 
     public function questionHelpText(Survey $survey, Question $question, ?string $locale = null): ?string
     {
-        $direct = $this->resolveField(
-            [$survey->key(), 'questions', $question->key(), 'help_text'],
-            $locale,
-            allowFallbackLocale: false,
-        );
-
-        if ($direct !== null) {
-            return $direct;
-        }
-
-        if ($question->getHelpText() === null) {
-            return null;
-        }
-
-        return $this->resolveField(
-            [$survey->key(), 'questions', $question->key(), 'help_text'],
-            $locale,
-            allowFallbackLocale: true,
-        ) ?? $question->getHelpText();
+        return $this->resolveQuestionOptionalField($survey, $question, 'help_text', $question->getHelpText(), $locale);
     }
 
     public function questionPlaceholder(Survey $survey, Question $question, ?string $locale = null): ?string
     {
-        $direct = $this->resolveField(
-            [$survey->key(), 'questions', $question->key(), 'placeholder'],
-            $locale,
-            allowFallbackLocale: false,
-        );
+        return $this->resolveQuestionOptionalField($survey, $question, 'placeholder', $question->getPlaceholder(), $locale);
+    }
 
-        if ($direct !== null) {
-            return $direct;
-        }
+    public function questionMinLabel(Survey $survey, Question $question, ?string $locale = null): ?string
+    {
+        return $this->resolveQuestionOptionalField($survey, $question, 'min_label', $question->getMinLabel(), $locale);
+    }
 
-        if ($question->getPlaceholder() === null) {
-            return null;
-        }
-
-        return $this->resolveField(
-            [$survey->key(), 'questions', $question->key(), 'placeholder'],
-            $locale,
-            allowFallbackLocale: true,
-        ) ?? $question->getPlaceholder();
+    public function questionMaxLabel(Survey $survey, Question $question, ?string $locale = null): ?string
+    {
+        return $this->resolveQuestionOptionalField($survey, $question, 'max_label', $question->getMaxLabel(), $locale);
     }
 
     /**
@@ -238,6 +212,16 @@ final class SurveyTranslator
                 $questionEntry['placeholder'] = $placeholder;
             }
 
+            $minLabel = $question->getMinLabel();
+            if ($minLabel !== null && trim($minLabel) !== '') {
+                $questionEntry['min_label'] = $minLabel;
+            }
+
+            $maxLabel = $question->getMaxLabel();
+            if ($maxLabel !== null && trim($maxLabel) !== '') {
+                $questionEntry['max_label'] = $maxLabel;
+            }
+
             $options = $question->getOptions();
             if ($options !== []) {
                 $questionEntry['options'] = $options;
@@ -251,6 +235,34 @@ final class SurveyTranslator
         }
 
         return $entry;
+    }
+
+    private function resolveQuestionOptionalField(
+        Survey $survey,
+        Question $question,
+        string $field,
+        ?string $default,
+        ?string $locale,
+    ): ?string {
+        $direct = $this->resolveField(
+            [$survey->key(), 'questions', $question->key(), $field],
+            $locale,
+            allowFallbackLocale: false,
+        );
+
+        if ($direct !== null) {
+            return $direct;
+        }
+
+        if ($default === null) {
+            return null;
+        }
+
+        return $this->resolveField(
+            [$survey->key(), 'questions', $question->key(), $field],
+            $locale,
+            allowFallbackLocale: true,
+        ) ?? $default;
     }
 
     /**

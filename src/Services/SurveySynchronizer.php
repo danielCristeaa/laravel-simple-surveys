@@ -74,6 +74,8 @@ final class SurveySynchronizer
                 'max' => $question->getMax(),
                 'step' => $question->getStep(),
                 'max_length' => $question->getMaxLength(),
+                'min_label' => $question->getMinLabel(),
+                'max_label' => $question->getMaxLabel(),
             ], static fn (mixed $value): bool => $value !== null);
 
             SurveyQuestion::query()->updateOrCreate(

@@ -20,7 +20,7 @@ Create additional locale folders such as `lang/vendor/simple-surveys/fr/widget.p
 
 ## Layer 2: Translating Survey Copy (`lang/{locale}/simple-surveys.php`)
 
-Keep defining your surveys in clean PHP. To translate titles, banners, descriptions, submit labels, thank-you messages, question labels, help text, placeholders, and answer option labels, configure your target locales in `config/simple-surveys.php`:
+Keep defining your surveys in clean PHP. To translate titles, banners, descriptions, submit labels, thank-you messages, question labels, help text, placeholders, rating scale anchor labels (`min_label` / `max_label`), and answer option labels, configure your target locales in `config/simple-surveys.php`:
 
 ```php
 'translations' => [
@@ -61,6 +61,8 @@ return [
         'questions' => [
             'experience' => [
                 'label' => 'Comment évaluez-vous votre expérience ?',
+                'min_label' => 'Pas du tout satisfait',
+                'max_label' => 'Extrêmement satisfait',
             ],
             'source' => [
                 'label' => 'Comment nous avez-vous connus ?',

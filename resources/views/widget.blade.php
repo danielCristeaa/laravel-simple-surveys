@@ -230,6 +230,8 @@
                                 @php
                                     $minRating = (int) ($question->getMin() ?? 1);
                                     $maxRating = (int) ($question->getMax() ?? 5);
+                                    $minRatingLabel = $translator->questionMinLabel($activeSurvey, $question);
+                                    $maxRatingLabel = $translator->questionMaxLabel($activeSurvey, $question);
                                 @endphp
                                 <div class="lss-rating-group">
                                     @for ($score = $minRating; $score <= $maxRating; $score++)
@@ -244,6 +246,12 @@
                                         </label>
                                     @endfor
                                 </div>
+                                @if ($minRatingLabel !== null || $maxRatingLabel !== null)
+                                    <div class="lss-rating-labels">
+                                        <span class="lss-rating-label-min">{{ $minRatingLabel ?? '' }}</span>
+                                        <span class="lss-rating-label-max">{{ $maxRatingLabel ?? '' }}</span>
+                                    </div>
+                                @endif
                                 @break
 
                             @case(QuestionType::Boolean)
