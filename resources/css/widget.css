@@ -315,11 +315,26 @@
     gap: 6px;
 }
 
+:where(.lss-fieldset) {
+    border: 0;
+    margin: 0;
+    padding: 0;
+    min-inline-size: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
 :where(.lss-label) {
     font-size: 0.964em;
     font-weight: 500;
     color: var(--_lss-text);
     margin: 0;
+}
+
+:where(.lss-fieldset > .lss-label) {
+    padding: 0;
+    margin-bottom: 6px;
 }
 
 :where(.lss-required) {
@@ -426,6 +441,11 @@
     background: var(--_lss-accent);
     border-color: var(--_lss-accent);
     color: var(--_lss-btn-text);
+}
+
+:where(.lss-rating-item input:focus-visible + span, .lss-boolean-item input:focus-visible + span) {
+    border-color: var(--_lss-accent);
+    box-shadow: 0 0 0 3px var(--_lss-accent-ring);
 }
 
 :where(.lss-boolean-group) {

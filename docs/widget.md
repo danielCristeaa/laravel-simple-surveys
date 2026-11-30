@@ -119,6 +119,17 @@ In `dynamic` SPA mode, the mount container stores `data-lss-nonce` so fetched wi
 
 ---
 
+## Accessibility (WCAG AA)
+
+The customer widget is built for full keyboard and screen-reader accessibility out of the box (with zero inline `style="..."` or `on*=` attributes):
+
+- **Dialog & modal semantics:** The expanded survey card uses `role="dialog"` with `aria-labelledby` pointing to the survey title, and adds `aria-modal="true"` with an active `Tab` / `Shift+Tab` keyboard focus trap when `position="center"`.
+- **Focus management:** Opening the card moves focus to the first visible enabled control (falling back to the dialog container), and minimizing via the close button or `Escape` restores focus to the **Take Survey** trigger button.
+- **Accessible choice groups:** `Radio`, `Checkbox`, `Rating` (including optional `.lss-rating-labels` anchor labels), and `Boolean` questions render inside `<fieldset class="lss-fieldset">` + `<legend class="lss-label">`, with `:focus-visible` focus rings on custom rating/boolean buttons; single controls (`Text`, `Textarea`, `Number`, `Select`) use `<label for="...">`.
+- **Validation error announcements:** Field errors render with `aria-live="polite"` and dynamically toggle `aria-invalid="true"` + `aria-describedby` on invalid inputs/fieldsets until cleared or hidden by conditional rules.
+
+---
+
 ## Publishing Blade Views
 
 For full HTML markup control, publish the package's Blade views into `resources/views/vendor/simple-surveys/`:

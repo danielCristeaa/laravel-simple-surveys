@@ -65,10 +65,17 @@
     </div>
 
     {{-- Expanded Survey Card --}}
-    <div class="lss-card lss-hidden" data-lss-card role="dialog" aria-label="{{ $surveyTitle }}">
+    <div
+        class="lss-card lss-hidden"
+        data-lss-card
+        role="dialog"
+        aria-labelledby="{{ $widgetId }}-title"
+        tabindex="-1"
+        @if ($resolvedPosition === 'center') aria-modal="true" @endif
+    >
         <div class="lss-card-header">
             <div>
-                <h3 class="lss-card-title">{{ $surveyTitle }}</h3>
+                <h3 id="{{ $widgetId }}-title" class="lss-card-title">{{ $surveyTitle }}</h3>
                 @if ($surveyDescription)
                     <p class="lss-card-desc">{{ $surveyDescription }}</p>
                 @endif
@@ -87,6 +94,7 @@
                 @foreach ($activeSurvey->getQuestions() as $question)
                     @php
                         $inputId = $widgetId . '-' . $question->key();
+                        $errorId = $inputId . '-error';
                         $fieldName = 'answers[' . $question->key() . ']';
                         $questionLabel = $translator->questionLabel($activeSurvey, $question);
                         $questionHelpText = $translator->questionHelpText($activeSurvey, $question);
@@ -96,6 +104,12 @@
                             static fn (\DanielCristea\SimpleSurveys\QuestionCondition $condition): array => $condition->toArray(),
                             $question->getConditions(),
                         );
+                        $isGroupQuestion = in_array($question->type(), [
+                            QuestionType::Radio,
+                            QuestionType::Checkbox,
+                            QuestionType::Rating,
+                            QuestionType::Boolean,
+                        ], true);
                     @endphp
 
                     <div
@@ -107,12 +121,22 @@
                             aria-hidden="true"
                         @endif
                     >
-                        <label class="lss-label" @if (in_array($question->type(), [QuestionType::Text, QuestionType::Textarea, QuestionType::Number, QuestionType::Select], true)) for="{{ $inputId }}" @endif>
-                            {{ $questionLabel }}
-                            @if ($question->isRequired())
-                                <span class="lss-required" aria-hidden="true">*</span>
-                            @endif
-                        </label>
+                        @if ($isGroupQuestion)
+                            <fieldset class="lss-fieldset">
+                                <legend class="lss-label">
+                                    {{ $questionLabel }}
+                                    @if ($question->isRequired())
+                                        <span class="lss-required" aria-hidden="true">*</span>
+                                    @endif
+                                </legend>
+                        @else
+                            <label class="lss-label" for="{{ $inputId }}">
+                                {{ $questionLabel }}
+                                @if ($question->isRequired())
+                                    <span class="lss-required" aria-hidden="true">*</span>
+                                @endif
+                            </label>
+                        @endif
 
                         @if ($questionHelpText)
                             <p class="lss-help">{{ $questionHelpText }}</p>
@@ -236,7 +260,11 @@
                                 @break
                         @endswitch
 
-                        <p class="lss-error lss-hidden" data-lss-error="answers.{{ $question->key() }}"></p>
+                        @if ($isGroupQuestion)
+                            </fieldset>
+                        @endif
+
+                        <p class="lss-error lss-hidden" id="{{ $errorId }}" data-lss-error="answers.{{ $question->key() }}" aria-live="polite"></p>
                     </div>
                 @endforeach
             </div>
@@ -390,6 +418,78 @@
 
             trackImpression();
 
+            var focusableSelector = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+            function isElementVisible(el) {
+                if (!el || !el.isConnected) {
+                    return false;
+                }
+                if (el.closest('.lss-hidden, [hidden], [aria-hidden="true"]')) {
+                    return false;
+                }
+                if (typeof window.getComputedStyle === 'function') {
+                    var style = window.getComputedStyle(el);
+                    if (style.display === 'none' || style.visibility === 'hidden') {
+                        return false;
+                    }
+                }
+                return true;
+            }
+
+            function getFocusableElements(container) {
+                if (!container) {
+                    return [];
+                }
+                return Array.prototype.slice.call(container.querySelectorAll(focusableSelector)).filter(function (el) {
+                    return !el.disabled && isElementVisible(el);
+                });
+            }
+
+            function isSameRadioGroup(a, b) {
+                return Boolean(
+                    a &&
+                    b &&
+                    a.tagName === 'INPUT' &&
+                    b.tagName === 'INPUT' &&
+                    a.type === 'radio' &&
+                    b.type === 'radio' &&
+                    a.name &&
+                    a.name === b.name
+                );
+            }
+
+            function focusCard() {
+                if (!card) {
+                    return;
+                }
+                var focusables = getFocusableElements(card);
+                if (focusables.length > 0) {
+                    focusables[0].focus();
+                } else {
+                    card.focus();
+                }
+            }
+
+            function setFieldErrorAria(fieldEl, errorId) {
+                if (!fieldEl || !errorId) {
+                    return;
+                }
+                fieldEl.querySelectorAll('.lss-fieldset, input, select, textarea').forEach(function (target) {
+                    target.setAttribute('aria-invalid', 'true');
+                    target.setAttribute('aria-describedby', errorId);
+                });
+            }
+
+            function clearFieldErrorAria(scopeEl) {
+                if (!scopeEl) {
+                    return;
+                }
+                scopeEl.querySelectorAll('.lss-fieldset, input, select, textarea').forEach(function (target) {
+                    target.removeAttribute('aria-invalid');
+                    target.removeAttribute('aria-describedby');
+                });
+            }
+
             function clearErrors() {
                 if (generalError) {
                     generalError.textContent = '';
@@ -399,6 +499,7 @@
                     el.textContent = '';
                     el.classList.add('lss-hidden');
                 });
+                clearFieldErrorAria(root);
             }
 
             function showGeneralError(message) {
@@ -417,6 +518,7 @@
                 if (card) card.classList.remove('lss-hidden');
                 if (openBtn) openBtn.setAttribute('aria-expanded', 'true');
 
+                focusCard();
                 emitSurveyEvent('opened');
 
                 if (!hasTrackedOpen && openUrl) {
@@ -444,7 +546,12 @@
                 if (card) card.classList.add('lss-hidden');
                 if (backdrop) backdrop.classList.add('lss-hidden');
                 if (banner) banner.classList.remove('lss-hidden');
-                if (openBtn) openBtn.setAttribute('aria-expanded', 'false');
+                if (openBtn) {
+                    openBtn.setAttribute('aria-expanded', 'false');
+                    if (openBtn.isConnected) {
+                        openBtn.focus();
+                    }
+                }
 
                 emitSurveyEvent('minimized', { durationMs: elapsedDurationMs() });
             }
@@ -462,11 +569,39 @@
             }
 
             document.addEventListener('keydown', function (event) {
-                if (!root.isConnected) {
+                if (!root.isConnected || !card || card.classList.contains('lss-hidden')) {
                     return;
                 }
-                if (event.key === 'Escape' && card && !card.classList.contains('lss-hidden')) {
+                if (event.key === 'Escape') {
                     closeCard();
+                    return;
+                }
+                if (event.key === 'Tab' && root.dataset.lssPosition === 'center') {
+                    var focusables = getFocusableElements(card);
+                    if (focusables.length === 0) {
+                        event.preventDefault();
+                        card.focus();
+                        return;
+                    }
+                    var first = focusables[0];
+                    var last = focusables[focusables.length - 1];
+                    var active = document.activeElement;
+
+                    if (!card.contains(active) || active === card) {
+                        event.preventDefault();
+                        (event.shiftKey ? last : first).focus();
+                        return;
+                    }
+
+                    if (event.shiftKey) {
+                        if (active === first || isSameRadioGroup(active, first)) {
+                            event.preventDefault();
+                            last.focus();
+                        }
+                    } else if (active === last || isSameRadioGroup(active, last)) {
+                        event.preventDefault();
+                        first.focus();
+                    }
                 }
             });
 
@@ -718,6 +853,7 @@
                                 errorEl.textContent = '';
                                 errorEl.classList.add('lss-hidden');
                             }
+                            clearFieldErrorAria(fieldEl);
                         }
                         fieldEl.querySelectorAll('input, select, textarea').forEach(function (control) {
                             control.disabled = !visible;
@@ -805,6 +941,9 @@
                             if (thanksBox) {
                                 thanksBox.classList.remove('lss-hidden');
                             }
+                            if (card) {
+                                card.focus();
+                            }
                             removeTimer = setTimeout(removeWidget, 3500);
                             return;
                         }
@@ -817,6 +956,7 @@
                                 if (errorEl && Array.isArray(messages) && messages.length > 0) {
                                     errorEl.textContent = messages[0];
                                     errorEl.classList.remove('lss-hidden');
+                                    setFieldErrorAria(errorEl.closest('[data-lss-field]'), errorEl.id);
                                 }
                             });
                         } else {
