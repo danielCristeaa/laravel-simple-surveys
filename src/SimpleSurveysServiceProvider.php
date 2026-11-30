@@ -28,6 +28,8 @@ use DanielCristea\SimpleSurveys\Services\SurveyTranslator;
 use DanielCristea\SimpleSurveys\Services\SurveyValidator;
 use DanielCristea\SimpleSurveys\Services\SurveyWebhookDispatcher;
 use DanielCristea\SimpleSurveys\Services\SurveyWebhookPayloadBuilder;
+use Illuminate\Routing\Middleware\ThrottleRequests;
+use Illuminate\Routing\Middleware\ThrottleRequestsWithRedis;
 use Illuminate\Support\Facades\Blade;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Route;
@@ -121,6 +123,12 @@ final class SimpleSurveysServiceProvider extends PackageServiceProvider
         $middleware = config('simple-surveys.routes.middleware', ['web', 'auth']);
         $resolvedMiddleware = is_array($middleware) ? $middleware : ['web', 'auth'];
 
+        $throttleMiddleware = $this->resolveThrottleMiddleware();
+
+        if ($throttleMiddleware !== null && ! $this->hasThrottleMiddleware($resolvedMiddleware)) {
+            $resolvedMiddleware[] = $throttleMiddleware;
+        }
+
         Route::prefix($resolvedPrefix)
             ->middleware($resolvedMiddleware)
             ->group(__DIR__.'/../routes/web.php');
@@ -134,6 +142,59 @@ final class SimpleSurveysServiceProvider extends PackageServiceProvider
         Route::prefix($resolvedPrefix)
             ->middleware($readOnlyMiddleware)
             ->group(__DIR__.'/../routes/eligible.php');
+    }
+
+    private function resolveThrottleMiddleware(): ?string
+    {
+        $throttle = config('simple-surveys.routes.throttle', '60,1');
+
+        if (! is_string($throttle)) {
+            return null;
+        }
+
+        $trimmed = trim($throttle);
+
+        if ($trimmed === '') {
+            return null;
+        }
+
+        if ($this->isThrottleMiddleware($trimmed)) {
+            return $trimmed;
+        }
+
+        return 'throttle:'.$trimmed;
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $middleware
+     */
+    private function hasThrottleMiddleware(array $middleware): bool
+    {
+        foreach ($middleware as $item) {
+            if ($this->isThrottleMiddleware($item)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function isThrottleMiddleware(mixed $middleware): bool
+    {
+        if ($middleware instanceof ThrottleRequests) {
+            return true;
+        }
+
+        if (! is_string($middleware)) {
+            return false;
+        }
+
+        return $middleware === 'throttle'
+            || str_starts_with($middleware, 'throttle:')
+            || $middleware === ThrottleRequests::class
+            || str_starts_with($middleware, ThrottleRequests::class.':')
+            || $middleware === ThrottleRequestsWithRedis::class
+            || str_starts_with($middleware, ThrottleRequestsWithRedis::class.':');
     }
 
     private function registerAdminRoutes(): void

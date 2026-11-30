@@ -17,10 +17,20 @@ Publish `config/simple-surveys.php` and configure your API guard and route setti
     'enabled' => true,
     'prefix' => 'api/simple-surveys',
     'middleware' => ['api', 'auth:sanctum'],
+    'throttle' => '60,1', // Or a named RateLimiter like 'simple-surveys', or null / false to disable
 ],
 ```
 
 > **Important (Bearer Tokens):** `GET /{prefix}/eligible` intentionally strips `auth` / `auth:*` middleware so unauthenticated visitors receive `200 {"survey": null}` instead of `401`. Because of this, you **must** set `'guard' => 'sanctum'` (or your API guard) when authenticating via `Authorization: Bearer ...` headers—leaving `'guard' => null` falls back to the `web` session guard and returns `{"survey": null}`.
+
+### Rate Limiting (`routes.throttle`)
+
+All customer endpoints (`GET /eligible`, `GET /widget`, and `POST` lifecycle/submission routes) are rate-limited by default at `60` requests per minute (`'throttle' => '60,1'`) to protect against buggy SPA loops or abusive traffic, returning `429 Too Many Requests` when exceeded:
+
+- **Default:** `'60,1'` (normalized to `throttle:60,1`; an explicit `'throttle:60,1'` is also accepted without double-prefixing).
+- **Custom limits:** Set e.g. `'throttle' => '120,1'` for higher traffic ceilings.
+- **Named `RateLimiter`:** Set `'throttle' => 'simple-surveys'` and define `RateLimiter::for('simple-surveys', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()))` in your `AppServiceProvider::boot()`.
+- **Disable:** Set `'throttle' => null` or `'throttle' => false` (for instance, when rate limiting is already handled by an upstream gateway or manually included in `routes.middleware`).
 
 ---
 
@@ -37,7 +47,7 @@ Publish `config/simple-surveys.php` and configure your API guard and route setti
 
 ## 3. JSON Endpoints Reference
 
-All `POST` routes enforce your configured `routes.middleware` and expect `Accept: application/json`. Read-only `GET` routes include `Cache-Control: no-store, private`.
+All `POST` routes enforce your configured `routes.middleware` and expect `Accept: application/json`. Read-only `GET` routes include `Cache-Control: no-store, private`. All customer endpoints enforce `routes.throttle` and return `429 Too Many Requests` when exceeded.
 
 | Endpoint | Method | Query / Body Parameters | Response |
 | :--- | :--- | :--- | :--- |

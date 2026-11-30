@@ -33,6 +33,7 @@ php artisan vendor:publish --tag="simple-surveys-config"
 | `routes.enabled` | `true` | Toggle registration of all customer endpoints (`eligible`, `widget`, `impression`, `open`, `responses`, `dismiss`). |
 | `routes.prefix` | `'simple-surveys'` | URL prefix for customer endpoints (e.g. `'api/simple-surveys'` for headless APIs). |
 | `routes.middleware` | `['web', 'auth']` | Middleware for `POST` endpoints (`GET /eligible` and `GET /widget` automatically omit `auth` / `auth:*` middleware so guests get an empty response instead of `401`). |
+| `routes.throttle` | `'60,1'` | Rate-limiting middleware applied to both write (`POST`) and read-only (`GET`) customer endpoints. Accepts `'maxAttempts,decayMinutes'` (e.g. `'60,1'`), an explicit `'throttle:...'` string, a named `RateLimiter` key (e.g. `'simple-surveys'`), or `null` / `false` to disable. Skipped if `routes.middleware` already includes a throttle middleware. |
 | `widget.icon` | `'chat'` | Global default banner icon: built-in preset (`chat`, `star`, `sparkles`, `megaphone`, `clipboard`, `heart`, `lightbulb`, `thumbs-up`, `bell`, `help`), `'none'`, or relative `public/` `.png`/`.svg` path. |
 
 ### Localization & Tracking

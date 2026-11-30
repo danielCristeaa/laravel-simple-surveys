@@ -55,11 +55,17 @@ return [
     | Configuration for the endpoints used by the customer-facing widget to
     | submit responses and dismiss surveys.
     |
+    | "throttle" applies Laravel's rate-limiting middleware to all customer
+    | endpoints (both GET and POST). Accepts a "maxAttempts,decayMinutes"
+    | string (e.g. '60,1'), a named RateLimiter key (e.g. 'simple-surveys'),
+    | an explicit 'throttle:...' string, or null / false to disable.
+    |
     */
     'routes' => [
         'enabled' => true,
         'prefix' => 'simple-surveys',
         'middleware' => ['web', 'auth'],
+        'throttle' => '60,1',
     ],
 
     /*
