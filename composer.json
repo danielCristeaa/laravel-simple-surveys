@@ -1,5 +1,5 @@
 {
-    "name": "danielcristea/laravel-simple-surveys",
+    "name": "danielcristeaa/laravel-simple-surveys",
     "description": "A lightweight, code-first Laravel package for running targeted in-app surveys with a drop-in Blade widget and protected results dashboard.",
     "keywords": [
         "laravel",

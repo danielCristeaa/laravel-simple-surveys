@@ -1,10 +1,10 @@
 # Laravel Simple Surveys
 
 [![Tests](https://img.shields.io/github/actions/workflow/status/danielCristeaa/laravel-simple-surveys/ci.yml?branch=main&label=tests&style=flat-square)](https://github.com/danielCristeaa/laravel-simple-surveys/actions/workflows/ci.yml)
-[![Latest Version on Packagist](https://img.shields.io/packagist/v/danielcristea/laravel-simple-surveys.svg?style=flat-square)](https://packagist.org/packages/danielcristea/laravel-simple-surveys)
-[![Total Downloads](https://img.shields.io/packagist/dt/danielcristea/laravel-simple-surveys.svg?style=flat-square)](https://packagist.org/packages/danielcristea/laravel-simple-surveys)
-[![PHP Version](https://img.shields.io/packagist/php-v/danielcristea/laravel-simple-surveys.svg?style=flat-square)](https://packagist.org/packages/danielcristea/laravel-simple-surveys)
-[![License](https://img.shields.io/packagist/l/danielcristea/laravel-simple-surveys.svg?style=flat-square)](LICENSE.md)
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/danielcristeaa/laravel-simple-surveys.svg?style=flat-square)](https://packagist.org/packages/danielcristeaa/laravel-simple-surveys)
+[![Total Downloads](https://img.shields.io/packagist/dt/danielcristeaa/laravel-simple-surveys.svg?style=flat-square)](https://packagist.org/packages/danielcristeaa/laravel-simple-surveys)
+[![PHP Version](https://img.shields.io/packagist/php-v/danielcristeaa/laravel-simple-surveys.svg?style=flat-square)](https://packagist.org/packages/danielcristeaa/laravel-simple-surveys)
+[![License](https://img.shields.io/packagist/l/danielcristeaa/laravel-simple-surveys.svg?style=flat-square)](LICENSE.md)
 
 A lightweight, code-first Laravel package for running targeted in-app surveys with a drop-in Blade widget, headless JSON API, and a protected Admin Results Dashboard.
 
@@ -37,7 +37,7 @@ A lightweight, code-first Laravel package for running targeted in-app surveys wi
 Install the package via Composer:
 
 ```bash
-composer require danielcristea/laravel-simple-surveys
+composer require danielcristeaa/laravel-simple-surveys
 ```
 
 Publish and run the migration:
