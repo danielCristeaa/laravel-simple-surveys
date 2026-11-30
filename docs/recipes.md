@@ -205,4 +205,53 @@ Or adjust `v2-launch-survey` visually in `/simple-surveys/admin/v2-launch-survey
 
 ---
 
+## Recipe 5: GDPR Account Deletion (Erasure vs. Anonymization)
+
+**Goal:** Ensure deleting a user account leaves zero orphaned PII in survey tables while choosing either hard erasure (Right to Erasure) or anonymized analytics retention.
+
+### Step 1: Opt In to `HasSurveyResponses`
+
+```php
+// app/Models/User.php
+namespace App\Models;
+
+use DanielCristea\SimpleSurveys\Concerns\HasSurveyResponses;
+use Illuminate\Foundation\Auth\User as Authenticatable;
+
+final class User extends Authenticatable
+{
+    use HasSurveyResponses;
+}
+```
+
+### Step 2: Erase or Anonymize When Deleting a User
+
+Call `anonymizeSurveyData()` if you want to keep aggregate ratings, open/completion funnels, and locale/duration stats while removing the user's identity, page URLs, and tracking context—or call `forgetSurveyData()` to wipe all of their survey data completely:
+
+```php
+// app/Models/User.php (or inside a queued GDPR deletion job)
+protected static function booted(): void
+{
+    static::deleting(function (User $user): void {
+        // Option A: Preserve aggregate survey metrics & answers without PII
+        $user->anonymizeSurveyData();
+
+        // Option B: Hard-delete all responses, answers, dismissals, opens, and impressions
+        // $user->forgetSurveyData();
+    });
+}
+```
+
+If you prefer not to add a trait to `User`, call the facade directly from any service or job:
+
+```php
+use DanielCristea\SimpleSurveys\Facades\SimpleSurveys;
+
+SimpleSurveys::anonymizeRespondent($user);
+// or
+SimpleSurveys::forgetRespondent($user);
+```
+
+---
+
 ← Previous: [Configuration & Artisan Commands](configuration.md) | [Back to README →](../README.md)

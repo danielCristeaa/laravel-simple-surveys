@@ -16,11 +16,13 @@ use DanielCristea\SimpleSurveys\Services\SurveyEligibilityResolver;
 use DanielCristea\SimpleSurveys\Services\SurveyLifecycleManager;
 use DanielCristea\SimpleSurveys\Services\SurveyNotificationDispatcher;
 use DanielCristea\SimpleSurveys\Services\SurveyRegistry;
+use DanielCristea\SimpleSurveys\Services\SurveyRespondentManager;
 use DanielCristea\SimpleSurveys\Services\SurveyResultsAggregator;
 use DanielCristea\SimpleSurveys\Services\SurveySynchronizer;
 use DanielCristea\SimpleSurveys\Services\SurveyTrackingContextResolver;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -36,6 +38,7 @@ final class SimpleSurveys
         private readonly SurveyLifecycleManager $lifecycle,
         private readonly SurveyCsvExporter $csvExporter,
         private readonly SurveyCspNonceResolver $cspNonceResolver,
+        private readonly SurveyRespondentManager $respondentManager,
     ) {}
 
     /**
@@ -211,5 +214,15 @@ final class SimpleSurveys
     public function exportCsv(Survey|string $survey, ?string $filename = null): ?StreamedResponse
     {
         return $this->csvExporter->streamDownload($survey, $filename);
+    }
+
+    public function forgetRespondent(Model $respondent): int
+    {
+        return $this->respondentManager->forget($respondent);
+    }
+
+    public function anonymizeRespondent(Model $respondent): int
+    {
+        return $this->respondentManager->anonymize($respondent);
     }
 }

@@ -117,7 +117,37 @@ Resolution precedence: explicit `<x-simple-surveys::widget nonce="..." />` attri
 ## UUID / ULID User Models & Laravel Octane
 
 - **UUID / ULID primary keys:** Before running `php artisan migrate`, publish `config/simple-surveys.php` and set `'respondent_key_type' => 'uuid'` (or `'ulid'`).
-- **Laravel Octane:** All singletons (`SurveyRegistry`, `SurveyEligibilityResolver`, `SurveyTranslator`, `SurveyCspNonceResolver`, etc.) store only boot-time definitions/callbacks or stateless services—never per-request user, locale, or nonce state—making the package Octane-safe out of the box.
+- **Laravel Octane:** All singletons (`SurveyRegistry`, `SurveyEligibilityResolver`, `SurveyTranslator`, `SurveyCspNonceResolver`, `SurveyRespondentManager`, etc.) store only boot-time definitions/callbacks or stateless services—never per-request user, locale, or nonce state—making the package Octane-safe out of the box.
+
+---
+
+## Respondent Privacy & GDPR
+
+Because `respondent_type` and `respondent_id` are polymorphic columns with no database-level `ON DELETE CASCADE`, deleting a `User` record does not automatically remove or scrub survey records. Simple Surveys provides two transactional helpers on the `SimpleSurveys` facade—and an optional `HasSurveyResponses` model trait—so you can choose between full erasure and aggregate-preserving anonymization:
+
+- **Full Erasure (`SimpleSurveys::forgetRespondent($user)`):** Deletes all `SurveyAnswer` rows for the user's responses, then deletes all `SurveyResponse`, `SurveyDismissal`, `SurveyOpen`, and `SurveyImpression` rows belonging to `$user`, returning the total number of deleted respondent activity rows.
+- **Anonymization (`SimpleSurveys::anonymizeRespondent($user)`):** Preserves answers and aggregate funnel metrics (impressions, opens, completions, abandoned count, response/completion rates) while replacing `respondent_type` with a collision-safe `'anonymous:{uuid}'` marker and `respondent_id` with a key-type-appropriate sentinel (`0` for `'id'`, `'00000000-0000-0000-0000-000000000000'` for `'uuid'`, `'00000000000000000000000000'` for `'ulid'`). On `SurveyResponse`, PII metadata keys (`url`, `tracking`, and any custom keys) are stripped while non-PII aggregate keys (`duration_ms`, `locale`) are preserved (or `metadata` is set to `null` if nothing remains). Returns the total updated rows across the four tables.
+
+### Optional `HasSurveyResponses` Trait
+
+Add `DanielCristea\SimpleSurveys\Concerns\HasSurveyResponses` to your `User` (or respondent) model to access:
+
+```php
+use DanielCristea\SimpleSurveys\Concerns\HasSurveyResponses;
+
+final class User extends Authenticatable
+{
+    use HasSurveyResponses;
+}
+```
+
+| Method | Return | Description |
+| :--- | :--- | :--- |
+| `$user->surveyResponses()` | `MorphMany` | Eloquent relationship to the user's `SurveyResponse` records. |
+| `$user->forgetSurveyData()` | `int` | Delegates to `SimpleSurveys::forgetRespondent($user)`. |
+| `$user->anonymizeSurveyData()` | `int` | Delegates to `SimpleSurveys::anonymizeRespondent($user)`. |
+
+`HasSurveyResponses` does **not** register an automatic `deleting` model event listener, giving you full control over whether deleted accounts are erased, anonymized, or handled asynchronously in a queued GDPR job.
 
 ---
 

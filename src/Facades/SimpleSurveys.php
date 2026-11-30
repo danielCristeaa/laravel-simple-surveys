@@ -14,6 +14,7 @@ use DanielCristea\SimpleSurveys\PageContext;
 use DanielCristea\SimpleSurveys\Survey;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Facade;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -39,6 +40,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
  * @method static SurveyRecord|null reopen(Survey|string $survey)
  * @method static bool reset(Survey|string $survey)
  * @method static StreamedResponse|null exportCsv(Survey|string $survey, ?string $filename = null)
+ * @method static int forgetRespondent(Model $respondent)
+ * @method static int anonymizeRespondent(Model $respondent)
  *
  * @see \DanielCristea\SimpleSurveys\SimpleSurveys
  */

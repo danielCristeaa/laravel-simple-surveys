@@ -19,6 +19,7 @@ use DanielCristea\SimpleSurveys\Services\SurveyEligibilityResolver;
 use DanielCristea\SimpleSurveys\Services\SurveyLifecycleManager;
 use DanielCristea\SimpleSurveys\Services\SurveyNotificationDispatcher;
 use DanielCristea\SimpleSurveys\Services\SurveyRegistry;
+use DanielCristea\SimpleSurveys\Services\SurveyRespondentManager;
 use DanielCristea\SimpleSurveys\Services\SurveyResultsAggregator;
 use DanielCristea\SimpleSurveys\Services\SurveySerializer;
 use DanielCristea\SimpleSurveys\Services\SurveyStatusResolver;
@@ -73,6 +74,7 @@ final class SimpleSurveysServiceProvider extends PackageServiceProvider
         $this->app->singleton(SurveyWebhookPayloadBuilder::class);
         $this->app->singleton(SurveyWebhookDispatcher::class);
         $this->app->singleton(SurveyNotificationDispatcher::class);
+        $this->app->singleton(SurveyRespondentManager::class);
         $this->app->singleton(SimpleSurveys::class);
     }
 
