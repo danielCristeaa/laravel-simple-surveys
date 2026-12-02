@@ -21,21 +21,21 @@ final class SurveyResultsController
     {
         $allSummaries = $this->aggregator->summaries();
 
-        $search = trim((string) $request->query('q', ''));
-        $statusFilter = trim((string) $request->query('status', 'all'));
+        $search = $this->queryString($request, 'q');
+        $statusFilter = $this->queryString($request, 'status', 'all');
         $allowedStatuses = ['all', 'active', 'scheduled', 'draft', 'closed', 'archived'];
         if (! in_array($statusFilter, $allowedStatuses, true)) {
             $statusFilter = 'all';
         }
 
-        $sort = trim((string) $request->query('sort', 'priority'));
+        $sort = $this->queryString($request, 'sort', 'priority');
         $allowedSorts = ['priority', 'title', 'responses', 'seen', 'response_rate', 'completion_rate'];
         if (! in_array($sort, $allowedSorts, true)) {
             $sort = 'priority';
         }
 
         $defaultDir = $sort === 'title' ? 'asc' : 'desc';
-        $dir = trim((string) $request->query('dir', $defaultDir));
+        $dir = $this->queryString($request, 'dir', $defaultDir);
         if (! in_array($dir, ['asc', 'desc'], true)) {
             $dir = $defaultDir;
         }
@@ -107,25 +107,25 @@ final class SurveyResultsController
 
     public function show(Request $request, string $surveyKey): View
     {
-        $tab = trim((string) $request->query('tab', 'overview'));
+        $tab = $this->queryString($request, 'tab', 'overview');
         if (! in_array($tab, ['overview', 'responses'], true)) {
             $tab = 'overview';
         }
 
-        $range = trim((string) $request->query('range', 'all'));
+        $range = $this->queryString($request, 'range', 'all');
         if (! in_array($range, ['all', '7d', '30d', '90d'], true)) {
             $range = 'all';
         }
 
-        $perPageRaw = (int) $request->query('per_page', 15);
+        $perPageRaw = $this->queryInt($request, 'per_page', 15);
         $perPage = in_array($perPageRaw, [15, 25, 50], true) ? $perPageRaw : 15;
 
         $filters = [
             'range' => $range,
-            'q' => trim((string) $request->query('q', '')),
-            'locale' => trim((string) $request->query('locale', '')),
-            'question' => trim((string) $request->query('question', '')),
-            'answer' => trim((string) $request->query('answer', '')),
+            'q' => $this->queryString($request, 'q'),
+            'locale' => $this->queryString($request, 'locale'),
+            'question' => $this->queryString($request, 'question'),
+            'answer' => $this->queryString($request, 'answer'),
         ];
 
         $results = $this->aggregator->forSurvey($surveyKey, $perPage, $filters);
@@ -149,5 +149,27 @@ final class SurveyResultsController
             'surveyOptions' => $this->aggregator->surveyOptions(),
             'cspNonce' => $this->cspNonceResolver->resolve(),
         ]);
+    }
+
+    private function queryString(Request $request, string $key, string $default = ''): string
+    {
+        $value = $request->query($key);
+
+        if (! is_scalar($value)) {
+            return $default;
+        }
+
+        return trim((string) $value);
+    }
+
+    private function queryInt(Request $request, string $key, int $default): int
+    {
+        $value = $request->query($key);
+
+        if (! is_numeric($value)) {
+            return $default;
+        }
+
+        return (int) $value;
     }
 }

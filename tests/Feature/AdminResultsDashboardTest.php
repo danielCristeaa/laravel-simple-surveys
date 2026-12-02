@@ -872,3 +872,37 @@ it('searches responses by respondent_id safely across database drivers', functio
         ->assertSee('second response')
         ->assertDontSee('first response');
 });
+
+it('handles array query parameters gracefully without throwing 500 in admin results views', function (): void {
+    $admin = User::create(['name' => 'Array Param Admin', 'email' => 'array-param-admin@example.com', 'is_admin' => true]);
+
+    SimpleSurveys::register(
+        Survey::make('array-param-survey')
+            ->title('Array Param Survey')
+            ->questions([Question::text('note', 'Note')])
+    );
+
+    $this->actingAs($admin)
+        ->get(route('simple-surveys.admin.index', [
+            'q' => ['foo'],
+            'status' => ['active'],
+            'sort' => ['title'],
+            'dir' => ['asc'],
+        ]))
+        ->assertOk()
+        ->assertSee('Array Param Survey');
+
+    $this->actingAs($admin)
+        ->get(route('simple-surveys.admin.show', [
+            'surveyKey' => 'array-param-survey',
+            'tab' => ['responses'],
+            'range' => ['7d'],
+            'per_page' => ['25'],
+            'q' => ['search'],
+            'locale' => ['en'],
+            'question' => ['note'],
+            'answer' => ['hello'],
+        ]))
+        ->assertOk()
+        ->assertSee('Array Param Survey');
+});
