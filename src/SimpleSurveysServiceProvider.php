@@ -17,6 +17,7 @@ use DanielCristea\SimpleSurveys\Services\SurveyAppearanceResolver;
 use DanielCristea\SimpleSurveys\Services\SurveyCspNonceResolver;
 use DanielCristea\SimpleSurveys\Services\SurveyCsvExporter;
 use DanielCristea\SimpleSurveys\Services\SurveyEligibilityResolver;
+use DanielCristea\SimpleSurveys\Services\SurveyInteractionHelper;
 use DanielCristea\SimpleSurveys\Services\SurveyLifecycleManager;
 use DanielCristea\SimpleSurveys\Services\SurveyNotificationDispatcher;
 use DanielCristea\SimpleSurveys\Services\SurveyRegistry;
@@ -63,6 +64,7 @@ final class SimpleSurveysServiceProvider extends PackageServiceProvider
     {
         $this->app->singleton(SurveyRegistry::class);
         $this->app->singleton(SurveyEligibilityResolver::class);
+        $this->app->singleton(SurveyInteractionHelper::class);
         $this->app->singleton(SurveyAppearanceResolver::class);
         $this->app->singleton(SurveyTranslator::class);
         $this->app->singleton(SurveyValidator::class);

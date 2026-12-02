@@ -12,8 +12,7 @@ use DanielCristea\SimpleSurveys\Models\SurveyOpen;
 use DanielCristea\SimpleSurveys\Models\SurveyQuestion;
 use DanielCristea\SimpleSurveys\Models\SurveyRecord;
 use DanielCristea\SimpleSurveys\Models\SurveyResponse;
-use DanielCristea\SimpleSurveys\Services\SurveyEligibilityResolver;
-use DanielCristea\SimpleSurveys\Services\SurveyRegistry;
+use DanielCristea\SimpleSurveys\Services\SurveyInteractionHelper;
 use DanielCristea\SimpleSurveys\Services\SurveyStatusResolver;
 use DanielCristea\SimpleSurveys\Services\SurveySynchronizer;
 use DanielCristea\SimpleSurveys\Services\SurveyTrackingContextResolver;
@@ -25,13 +24,11 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 
 final class SurveySubmissionController
 {
     public function __construct(
-        private readonly SurveyRegistry $registry,
-        private readonly SurveyEligibilityResolver $eligibility,
+        private readonly SurveyInteractionHelper $interaction,
         private readonly SurveyStatusResolver $statusResolver,
         private readonly SurveyValidator $validator,
         private readonly SurveySynchronizer $synchronizer,
@@ -41,18 +38,8 @@ final class SurveySubmissionController
 
     public function __invoke(Request $request, string $surveyKey): JsonResponse|RedirectResponse
     {
-        $guard = config('simple-surveys.guard');
-        $user = $request->user(is_string($guard) ? $guard : null);
-
-        if (! $user instanceof Model) {
-            abort(401, $this->translator->ui('errors.unauthenticated'));
-        }
-
-        $survey = $this->registry->find($surveyKey);
-
-        if ($survey === null) {
-            abort(404, $this->translator->ui('errors.not_found'));
-        }
+        $user = $this->interaction->resolveRespondent($request);
+        $survey = $this->interaction->findSurveyOrFail($surveyKey);
 
         $existingRecord = SurveyRecord::query()->byKey($survey->key())->first();
 
@@ -82,9 +69,7 @@ final class SurveySubmissionController
             }
         }
 
-        if (! $this->eligibility->isEligible($survey, $user)) {
-            abort(403, $this->translator->ui('errors.not_eligible'));
-        }
+        $this->interaction->assertEligible($survey, $user);
 
         $answers = $this->validator->validate($survey, $request->all());
 
@@ -120,14 +105,15 @@ final class SurveySubmissionController
 
         $thankYouMessage = $this->translator->thankYouMessage($survey);
 
-        if ($request->expectsJson()) {
-            return new JsonResponse([
+        return $this->interaction->respond(
+            $request,
+            [
                 'message' => $thankYouMessage,
                 'survey_key' => $survey->key(),
-            ], 201);
-        }
-
-        return back()->with('simple_surveys_status', $thankYouMessage);
+            ],
+            201,
+            $thankYouMessage,
+        );
     }
 
     /**
@@ -141,69 +127,66 @@ final class SurveySubmissionController
         array $metadata,
         ?SurveyDismissal $existingDismissal,
     ): SurveyResponse {
-        $attempts = 0;
+        /** @var SurveyResponse $response */
+        $response = $this->interaction->transactionWithRetry(
+            function () use ($survey, $user, $answers, $metadata, $existingDismissal): SurveyResponse {
+                $record = $this->synchronizer->sync($survey);
 
-        while (true) {
-            try {
-                return DB::connection((new SurveyRecord)->getConnectionName())->transaction(function () use ($survey, $user, $answers, $metadata, $existingDismissal): SurveyResponse {
-                    $record = $this->synchronizer->sync($survey);
-
-                    if ($existingDismissal !== null) {
-                        SurveyDismissal::query()
-                            ->forSurvey($record)
-                            ->forRespondent($user)
-                            ->delete();
-                    }
-
-                    try {
-                        $response = SurveyResponse::query()->create([
-                            'survey_id' => $record->getKey(),
-                            'respondent_type' => $user->getMorphClass(),
-                            'respondent_id' => $user->getKey(),
-                            'metadata' => $metadata !== [] ? $metadata : null,
-                        ]);
-                    } catch (UniqueConstraintViolationException) {
-                        abort(409, $this->translator->ui('errors.already_submitted'));
-                    }
-
-                    /** @var array<string, SurveyQuestion> $questionsByKey */
-                    $questionsByKey = [];
-                    foreach ($record->questions as $questionModel) {
-                        $questionsByKey[$questionModel->key] = $questionModel;
-                    }
-
-                    foreach ($answers as $questionKey => $value) {
-                        $questionModel = $questionsByKey[$questionKey] ?? null;
-
-                        if ($questionModel === null) {
-                            continue;
-                        }
-
-                        $encoded = $this->encodeAnswerValue($questionModel->type, $value);
-
-                        if (
-                            $encoded['value'] === null
-                            && $encoded['value_numeric'] === null
-                            && ($encoded['value_json'] === null || $encoded['value_json'] === [])
-                        ) {
-                            continue;
-                        }
-
-                        SurveyAnswer::query()->create([
-                            'response_id' => $response->getKey(),
-                            'question_id' => $questionModel->getKey(),
-                            ...$encoded,
-                        ]);
-                    }
-
-                    return $response->load(['survey', 'answers.question']);
-                });
-            } catch (UniqueConstraintViolationException $exception) {
-                if (++$attempts >= 2) {
-                    throw $exception;
+                if ($existingDismissal !== null) {
+                    SurveyDismissal::query()
+                        ->forSurvey($record)
+                        ->forRespondent($user)
+                        ->delete();
                 }
-            }
-        }
+
+                try {
+                    $response = SurveyResponse::query()->create([
+                        'survey_id' => $record->getKey(),
+                        'respondent_type' => $user->getMorphClass(),
+                        'respondent_id' => $user->getKey(),
+                        'metadata' => $metadata !== [] ? $metadata : null,
+                    ]);
+                } catch (UniqueConstraintViolationException) {
+                    abort(409, $this->translator->ui('errors.already_submitted'));
+                }
+
+                /** @var array<string, SurveyQuestion> $questionsByKey */
+                $questionsByKey = [];
+                foreach ($record->questions as $questionModel) {
+                    $questionsByKey[$questionModel->key] = $questionModel;
+                }
+
+                foreach ($answers as $questionKey => $value) {
+                    $questionModel = $questionsByKey[$questionKey] ?? null;
+
+                    if ($questionModel === null) {
+                        continue;
+                    }
+
+                    $encoded = $this->encodeAnswerValue($questionModel->type, $value);
+
+                    if (
+                        $encoded['value'] === null
+                        && $encoded['value_numeric'] === null
+                        && ($encoded['value_json'] === null || $encoded['value_json'] === [])
+                    ) {
+                        continue;
+                    }
+
+                    SurveyAnswer::query()->create([
+                        'response_id' => $response->getKey(),
+                        'question_id' => $questionModel->getKey(),
+                        ...$encoded,
+                    ]);
+                }
+
+                return $response->load(['survey', 'answers.question']);
+            },
+            maxAttempts: 2,
+            rethrowOnExhaust: true,
+        );
+
+        return $response;
     }
 
     /**
