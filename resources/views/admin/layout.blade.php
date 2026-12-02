@@ -1638,18 +1638,22 @@
             backdrop-filter: blur(2px);
             display: flex;
             justify-content: flex-end;
+            overflow: hidden;
             opacity: 0;
+            visibility: hidden;
             pointer-events: none;
-            transition: opacity 0.18s ease;
+            transition: opacity 0.18s ease, visibility 0.18s ease;
         }
         .drawer-backdrop.is-open {
             opacity: 1;
+            visibility: visible;
             pointer-events: auto;
         }
         .drawer-panel {
-            width: 100%;
-            max-width: 500px;
+            width: min(500px, 100vw);
+            max-width: 100%;
             height: 100%;
+            min-width: 0;
             background: var(--card);
             border-left: 1px solid var(--border);
             box-shadow: var(--shadow-lg);
@@ -1666,16 +1670,20 @@
             align-items: center;
             justify-content: space-between;
             gap: 12px;
+            flex-shrink: 0;
         }
         .drawer-title {
             margin: 0;
             font-size: 16px;
             font-weight: 700;
+            min-width: 0;
         }
         .drawer-body {
             padding: 18px 20px;
             overflow-y: auto;
+            overflow-x: hidden;
             flex: 1;
+            min-width: 0;
             display: flex;
             flex-direction: column;
             gap: 16px;
@@ -1686,6 +1694,7 @@
             gap: 8px;
         }
         .drawer-meta-item {
+            min-width: 0;
             padding: 9px 11px;
             border-radius: 8px;
             background: var(--surface-subtle);
@@ -1703,6 +1712,7 @@
             font-weight: 600;
             color: var(--text);
             margin-top: 2px;
+            overflow-wrap: anywhere;
             word-break: break-word;
         }
         .drawer-qa-list {

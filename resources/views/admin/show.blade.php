@@ -1151,7 +1151,13 @@
 
                 drawer.classList.add('is-open');
                 drawer.setAttribute('aria-hidden', 'false');
-                if (drawerClose) drawerClose.focus();
+                if (drawerClose) {
+                    try {
+                        drawerClose.focus({ preventScroll: true });
+                    } catch (e) {
+                        drawerClose.focus();
+                    }
+                }
             }
 
             function closeDrawer() {
