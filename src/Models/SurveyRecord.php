@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $banner_text
  * @property string|null $description
  * @property SurveyStatus $status
+ * @property SurveyStatus|null $status_override
  * @property CarbonInterface|null $starts_at
  * @property CarbonInterface|null $ends_at
  * @property bool $dismissible
@@ -43,6 +44,7 @@ class SurveyRecord extends Model
         'banner_text',
         'description',
         'status',
+        'status_override',
         'starts_at',
         'ends_at',
         'dismissible',
@@ -66,6 +68,7 @@ class SurveyRecord extends Model
     {
         return [
             'status' => SurveyStatus::class,
+            'status_override' => SurveyStatus::class,
             'starts_at' => 'datetime',
             'ends_at' => 'datetime',
             'dismissible' => 'boolean',

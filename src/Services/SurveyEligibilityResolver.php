@@ -141,7 +141,7 @@ final class SurveyEligibilityResolver
         /** @var array<string, SurveyRecord> $records */
         $records = SurveyRecord::query()
             ->whereIn('key', $surveyKeys)
-            ->get(['id', 'key', 'status', 'starts_at', 'ends_at'])
+            ->get(['id', 'key', 'status', 'status_override', 'starts_at', 'ends_at'])
             ->keyBy('key')
             ->all();
 

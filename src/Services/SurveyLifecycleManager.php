@@ -27,6 +27,7 @@ final class SurveyLifecycleManager
 
         $record->update([
             'status' => SurveyStatus::Closed,
+            'status_override' => SurveyStatus::Closed,
             'ends_at' => now(),
         ]);
 
@@ -49,6 +50,7 @@ final class SurveyLifecycleManager
 
         $record->update([
             'status' => SurveyStatus::Active,
+            'status_override' => SurveyStatus::Active,
             'ends_at' => $endsAt,
         ]);
 

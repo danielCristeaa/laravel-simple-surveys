@@ -126,5 +126,8 @@ abstract class TestCase extends Orchestra
 
         $migration = require __DIR__.'/../database/migrations/create_simple_surveys_tables.php.stub';
         $migration->up();
+
+        $overrideMigration = require __DIR__.'/../database/migrations/add_status_override_to_simple_surveys_table.php.stub';
+        $overrideMigration->up();
     }
 }

@@ -47,10 +47,13 @@ it('registers the publishable starter stylesheet under simple-surveys-styles tag
         ->and(is_file(array_key_first($paths)))->toBeTrue();
 });
 
-it('registers the consolidated publishable migration under simple-surveys-migrations tag', function (): void {
+it('registers the publishable migrations under simple-surveys-migrations tag', function (): void {
     $paths = ServiceProvider::pathsToPublish(SimpleSurveysServiceProvider::class, 'simple-surveys-migrations');
+    $sources = array_keys($paths);
 
-    expect($paths)->toHaveCount(1)
-        ->and(array_key_first($paths))->toEndWith('create_simple_surveys_tables.php.stub')
-        ->and(is_file((string) array_key_first($paths)))->toBeTrue();
+    expect($paths)->toHaveCount(2)
+        ->and($sources[0])->toEndWith('create_simple_surveys_tables.php.stub')
+        ->and($sources[1])->toEndWith('add_status_override_to_simple_surveys_table.php.stub')
+        ->and(is_file($sources[0]))->toBeTrue()
+        ->and(is_file($sources[1]))->toBeTrue();
 });

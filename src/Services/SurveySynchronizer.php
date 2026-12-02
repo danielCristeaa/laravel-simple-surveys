@@ -42,17 +42,9 @@ final class SurveySynchronizer
                 'priority' => $survey->getPriority(),
             ];
 
-            if ($existing->status !== SurveyStatus::Closed) {
+            if ($existing->status_override === null) {
                 $startsAt = $survey->getStartsAt();
-                $codeEndsAt = $survey->getEndsAt();
-
-                // Preserve null ends_at cleared by SurveyLifecycleManager::reopen() when code still holds a past ends_at.
-                $preserveReopenedEndsAt = $existing->status === SurveyStatus::Active
-                    && $existing->ends_at === null
-                    && $codeEndsAt !== null
-                    && $codeEndsAt->lessThanOrEqualTo(now());
-
-                $endsAt = $preserveReopenedEndsAt ? null : $codeEndsAt;
+                $endsAt = $survey->getEndsAt();
 
                 $attributes['status'] = match (true) {
                     $survey->isDraft() => SurveyStatus::Draft,

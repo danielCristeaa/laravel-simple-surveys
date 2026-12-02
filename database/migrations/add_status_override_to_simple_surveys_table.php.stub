@@ -1,0 +1,53 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\Schema;
+
+return new class extends Migration
+{
+    public function up(): void
+    {
+        $connection = $this->resolveConnection();
+
+        /** @var string $surveysTable */
+        $surveysTable = config('simple-surveys.tables.surveys', 'simple_surveys');
+
+        if (! Schema::connection($connection)->hasTable($surveysTable)
+            || Schema::connection($connection)->hasColumn($surveysTable, 'status_override')) {
+            return;
+        }
+
+        Schema::connection($connection)->table($surveysTable, function (Blueprint $table): void {
+            $table->string('status_override', 32)->nullable()->after('status');
+        });
+    }
+
+    public function down(): void
+    {
+        $connection = $this->resolveConnection();
+
+        /** @var string $surveysTable */
+        $surveysTable = config('simple-surveys.tables.surveys', 'simple_surveys');
+
+        if (! Schema::connection($connection)->hasTable($surveysTable)
+            || ! Schema::connection($connection)->hasColumn($surveysTable, 'status_override')) {
+            return;
+        }
+
+        Schema::connection($connection)->table($surveysTable, function (Blueprint $table): void {
+            $table->dropColumn('status_override');
+        });
+    }
+
+    private function resolveConnection(): ?string
+    {
+        $configured = config('simple-surveys.connection');
+
+        return is_string($configured) && $configured !== ''
+            ? $configured
+            : null;
+    }
+};

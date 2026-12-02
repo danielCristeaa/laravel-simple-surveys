@@ -93,7 +93,7 @@ Survey::make('q4-feedback')
 | `->draft()` | Keeps the survey hidden from all respondents. |
 | `->closed()` | Marks the survey closed in code. |
 
-> **Admin Overrides:** Closing or re-opening a survey from the [Admin Results Dashboard](admin-dashboard.md) updates the `status` column on `simple_surveys`. Once synced, the database `status` takes precedence over code schedule windows so operators can end or re-open a live campaign without redeploying.
+> **Admin Overrides:** Closing or re-opening a survey from the [Admin Results Dashboard](admin-dashboard.md) records an explicit `status_override` (`closed` or `active`) on `simple_surveys`. Admin overrides take precedence over code schedule windows and `->closed()` so operators can end or re-open a campaign without redeploying (while `->draft()` in code always keeps a survey in draft). When no admin override is set, status and schedule dates are derived directly from your survey definition in code—so removing `->draft()` or extending `->endsAt()` takes effect immediately.
 
 ---
 

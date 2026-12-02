@@ -49,6 +49,7 @@ final class SimpleSurveysServiceProvider extends PackageServiceProvider
             ->hasViews('simple-surveys')
             ->hasMigrations([
                 'create_simple_surveys_tables',
+                'add_status_override_to_simple_surveys_table',
             ])
             ->hasCommands([
                 MakeSurveyCommand::class,

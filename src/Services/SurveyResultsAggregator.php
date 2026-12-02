@@ -161,7 +161,7 @@ final class SurveyResultsAggregator
         $records = SurveyRecord::query()
             ->orderByDesc('priority')
             ->orderBy('title')
-            ->get(['key', 'title', 'status', 'starts_at', 'ends_at'])
+            ->get(['key', 'title', 'status', 'status_override', 'starts_at', 'ends_at'])
             ->keyBy('key');
 
         $registeredSurveys = $this->registry->all();

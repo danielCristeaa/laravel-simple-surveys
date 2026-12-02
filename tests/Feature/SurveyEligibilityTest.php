@@ -3,16 +3,19 @@
 declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
+use DanielCristea\SimpleSurveys\Enums\SurveyStatus;
 use DanielCristea\SimpleSurveys\Facades\SimpleSurveys;
 use DanielCristea\SimpleSurveys\Models\SurveyDismissal;
 use DanielCristea\SimpleSurveys\Models\SurveyRecord;
 use DanielCristea\SimpleSurveys\Models\SurveyResponse;
 use DanielCristea\SimpleSurveys\PageContext;
+use DanielCristea\SimpleSurveys\Question;
 use DanielCristea\SimpleSurveys\Survey;
 use DanielCristea\SimpleSurveys\Tests\Support\Order;
 use DanielCristea\SimpleSurveys\Tests\Support\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 
 it('returns nothing and runs zero queries for guests or when no surveys are active', function (): void {
     SimpleSurveys::register(Survey::make('active-survey'));
@@ -297,4 +300,94 @@ it('updates starts_at and ends_at on subsequent syncs without clobbering manual 
     $reopened = SurveyRecord::query()->byKey('rescheduled')->firstOrFail();
     expect($reopened->ends_at)->toBeNull()
         ->and(SimpleSurveys::isEligible('rescheduled', $user))->toBeTrue();
+});
+
+it('does not get stuck in draft after removing ->draft() from code following an appearance sync', function (): void {
+    Gate::define('viewSimpleSurveys', static fn (User $candidate): bool => $candidate->is_admin);
+
+    $admin = User::create(['name' => 'Admin', 'email' => 'draft-admin@example.com', 'is_admin' => true]);
+    $user = User::create(['name' => 'Draft User', 'email' => 'draft-user@example.com']);
+
+    SimpleSurveys::register(
+        Survey::make('draft-to-live')
+            ->title('Draft To Live')
+            ->draft()
+            ->questions([Question::text('q', 'Q')])
+    );
+
+    // Styling in the Appearance editor syncs the draft survey into the DB
+    $this->actingAs($admin)
+        ->put(route('simple-surveys.admin.appearance.update', 'draft-to-live'), [
+            'position' => 'bottom-left',
+        ])
+        ->assertRedirect();
+
+    $record = SurveyRecord::query()->byKey('draft-to-live')->firstOrFail();
+    expect($record->status)->toBe(SurveyStatus::Draft)
+        ->and($record->status_override)->toBeNull()
+        ->and(SimpleSurveys::isEligible('draft-to-live', $user))->toBeFalse();
+
+    // Remove ->draft() in code without running simple-surveys:sync
+    SimpleSurveys::register(
+        Survey::make('draft-to-live')
+            ->title('Draft To Live')
+            ->questions([Question::text('q', 'Q')])
+    );
+
+    expect(SimpleSurveys::isEligible('draft-to-live', $user))->toBeTrue()
+        ->and(SimpleSurveys::forUser($user)?->key())->toBe('draft-to-live');
+});
+
+it('does not get stuck in closed when endsAt is extended in code after expiration', function (): void {
+    $user = User::create(['name' => 'Extended User', 'email' => 'extended-user@example.com']);
+    $baseTime = CarbonImmutable::parse('2026-11-27 12:00:00');
+    $this->travelTo($baseTime);
+
+    SimpleSurveys::register(
+        Survey::make('extendable-survey')
+            ->until($baseTime->subHour())
+            ->questions([Question::text('q', 'Q')])
+    );
+    SimpleSurveys::sync();
+
+    $expiredRecord = SurveyRecord::query()->byKey('extendable-survey')->firstOrFail();
+    expect($expiredRecord->status)->toBe(SurveyStatus::Closed)
+        ->and($expiredRecord->status_override)->toBeNull()
+        ->and(SimpleSurveys::isEligible('extendable-survey', $user))->toBeFalse();
+
+    // Extend endsAt in code — becomes active immediately and sync updates DB status/ends_at
+    SimpleSurveys::register(
+        Survey::make('extendable-survey')
+            ->until($baseTime->addDays(7))
+            ->questions([Question::text('q', 'Q')])
+    );
+
+    expect(SimpleSurveys::isEligible('extendable-survey', $user))->toBeTrue();
+
+    SimpleSurveys::sync();
+    $synced = SurveyRecord::query()->byKey('extendable-survey')->firstOrFail();
+    expect($synced->status)->toBe(SurveyStatus::Active)
+        ->and($synced->ends_at?->equalTo($baseTime->addDays(7)))->toBeTrue();
+});
+
+it('allows admin reopen to override a survey marked ->closed() in code', function (): void {
+    $user = User::create(['name' => 'Reopen User', 'email' => 'reopen-closed@example.com']);
+
+    SimpleSurveys::register(
+        Survey::make('code-closed-survey')
+            ->closed()
+            ->questions([Question::text('q', 'Q')])
+    );
+
+    expect(SimpleSurveys::isEligible('code-closed-survey', $user))->toBeFalse();
+
+    $reopened = SimpleSurveys::reopen('code-closed-survey');
+
+    expect($reopened)->not->toBeNull()
+        ->and($reopened->status_override)->toBe(SurveyStatus::Active)
+        ->and(SimpleSurveys::isEligible('code-closed-survey', $user))->toBeTrue();
+
+    // Subsequent sync preserves the admin reopen override
+    SimpleSurveys::sync();
+    expect(SimpleSurveys::isEligible('code-closed-survey', $user))->toBeTrue();
 });

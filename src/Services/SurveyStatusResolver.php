@@ -18,19 +18,11 @@ final class SurveyStatusResolver
             return SurveyStatus::Draft;
         }
 
-        if ($survey->isClosed()) {
-            return SurveyStatus::Closed;
+        if ($record !== null && $record->status_override !== null) {
+            return $record->status_override;
         }
 
-        if ($record === null) {
-            return $survey->status($now);
-        }
-
-        if ($record->status === SurveyStatus::Draft || $record->status === SurveyStatus::Closed) {
-            return $record->status;
-        }
-
-        return $this->resolveForWindow($record->starts_at, $record->ends_at, $now);
+        return $survey->status($now);
     }
 
     public function isActive(Survey $survey, ?SurveyRecord $record, ?CarbonInterface $now = null): bool
@@ -58,11 +50,19 @@ final class SurveyStatusResolver
 
     public function effectiveStartsAt(Survey $survey, ?SurveyRecord $record): ?CarbonInterface
     {
-        return $record !== null ? $record->starts_at : $survey->getStartsAt();
+        if ($record !== null && $record->status_override !== null) {
+            return $record->starts_at;
+        }
+
+        return $survey->getStartsAt();
     }
 
     public function effectiveEndsAt(Survey $survey, ?SurveyRecord $record): ?CarbonInterface
     {
-        return $record !== null ? $record->ends_at : $survey->getEndsAt();
+        if ($record !== null && $record->status_override !== null) {
+            return $record->ends_at;
+        }
+
+        return $survey->getEndsAt();
     }
 }

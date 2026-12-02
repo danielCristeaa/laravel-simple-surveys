@@ -43,6 +43,7 @@ return new class extends Migration
             $table->string('banner_text');
             $table->text('description')->nullable();
             $table->string('status')->default('active')->index();
+            $table->string('status_override', 32)->nullable();
             $table->timestamp('starts_at')->nullable();
             $table->timestamp('ends_at')->nullable();
             $table->boolean('dismissible')->default(true);
