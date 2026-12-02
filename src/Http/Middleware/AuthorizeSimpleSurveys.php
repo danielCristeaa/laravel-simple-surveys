@@ -26,6 +26,12 @@ final class AuthorizeSimpleSurveys
             abort(403, 'You are not authorized to view survey results.');
         }
 
+        if ($request->isMethodSafe() && filter_var($request->header('X-Inertia'), FILTER_VALIDATE_BOOLEAN)) {
+            return response('', 409, [
+                'X-Inertia-Location' => $request->fullUrl(),
+            ]);
+        }
+
         return $next($request);
     }
 }

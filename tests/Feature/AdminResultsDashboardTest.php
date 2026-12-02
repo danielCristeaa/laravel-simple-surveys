@@ -798,3 +798,34 @@ it('reflects effective scheduled, expired, and reopened statuses accurately in a
         ->assertSee('Scheduled Survey')
         ->assertDontSee('Expiring Survey');
 });
+
+it('returns an Inertia external redirect response for authorized Inertia GET requests to admin routes', function (): void {
+    $admin = User::create([
+        'name' => 'Inertia Admin',
+        'email' => 'inertia-admin@example.com',
+        'is_admin' => true,
+    ]);
+    $regular = User::create([
+        'name' => 'Inertia User',
+        'email' => 'inertia-user@example.com',
+        'is_admin' => false,
+    ]);
+
+    $url = route('simple-surveys.admin.index', ['status' => 'active']);
+
+    // Authorized Inertia GET triggers full-page visit instead of rendering Blade inside Inertia's iframe modal
+    $this->actingAs($admin)
+        ->get($url, ['X-Inertia' => 'true'])
+        ->assertStatus(409)
+        ->assertHeader('X-Inertia-Location', $url);
+
+    // Unauthorized Inertia GET is still rejected with 403
+    $this->actingAs($regular)
+        ->get($url, ['X-Inertia' => 'true'])
+        ->assertForbidden();
+
+    // Non-Inertia GET renders the Blade dashboard normally
+    $this->actingAs($admin)
+        ->get($url)
+        ->assertOk();
+});
