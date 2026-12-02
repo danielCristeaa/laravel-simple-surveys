@@ -71,6 +71,27 @@ it('throws when survey key is empty', function (): void {
         ->toThrow(InvalidArgumentException::class);
 });
 
+it('rejects invalid survey keys containing dots, slashes, spaces, or uppercase characters', function (string $invalidKey): void {
+    expect(fn () => Survey::make($invalidKey))
+        ->toThrow(InvalidArgumentException::class);
+})->with([
+    'with slash' => ['onboarding/v2'],
+    'with dot' => ['survey.v1'],
+    'with space' => ['my survey'],
+    'uppercase' => ['MySurvey'],
+    'leading hyphen' => ['-survey'],
+    'leading underscore' => ['_survey'],
+]);
+
+it('accepts valid lowercase alphanumeric, hyphen, and underscore survey keys', function (string $validKey): void {
+    expect(Survey::make($validKey)->key())->toBe($validKey);
+})->with([
+    ['onboarding-feedback'],
+    ['q1_nps_2026'],
+    ['a'],
+    ['2026-pulse'],
+]);
+
 it('configures reprompt cooldowns and evaluates dismissal expiration accurately', function (): void {
     $dismissedAt = CarbonImmutable::parse('2026-11-01 12:00:00');
 

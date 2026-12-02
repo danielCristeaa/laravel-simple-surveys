@@ -21,6 +21,8 @@ use InvalidArgumentException;
 
 final class Survey
 {
+    public const KEY_PATTERN = '/^[a-z0-9][a-z0-9_-]*$/';
+
     private string $title;
 
     private ?string $bannerText = null;
@@ -89,6 +91,12 @@ final class Survey
     ) {
         if (trim($key) === '') {
             throw new InvalidArgumentException('Survey key cannot be empty.');
+        }
+
+        if (preg_match(self::KEY_PATTERN, $key) !== 1) {
+            throw new InvalidArgumentException(
+                "Invalid survey key [{$key}]. Keys must start with a lowercase letter or digit and contain only lowercase letters, digits, hyphens, and underscores."
+            );
         }
 
         $this->title = Str::headline($key);

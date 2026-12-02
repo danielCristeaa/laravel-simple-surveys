@@ -10,6 +10,8 @@ use InvalidArgumentException;
 
 final class Question
 {
+    public const KEY_PATTERN = '/^[a-z0-9][a-z0-9_-]*$/';
+
     private ?string $helpText = null;
 
     private ?string $placeholder = null;
@@ -44,6 +46,12 @@ final class Question
     ) {
         if (trim($key) === '') {
             throw new InvalidArgumentException('Question key cannot be empty.');
+        }
+
+        if (preg_match(self::KEY_PATTERN, $key) !== 1) {
+            throw new InvalidArgumentException(
+                "Invalid question key [{$key}]. Keys must start with a lowercase letter or digit and contain only lowercase letters, digits, hyphens, and underscores."
+            );
         }
 
         if ($type === QuestionType::Rating) {

@@ -71,6 +71,27 @@ it('throws when question key is empty or rating scale is invalid', function (): 
         ->toThrow(InvalidArgumentException::class);
 });
 
+it('rejects invalid question keys containing dots, slashes, spaces, or uppercase characters', function (string $invalidKey): void {
+    expect(fn () => Question::text($invalidKey, 'Label'))
+        ->toThrow(InvalidArgumentException::class);
+})->with([
+    'with dot' => ['q.1'],
+    'with slash' => ['section/q1'],
+    'with space' => ['my question'],
+    'uppercase' => ['QuestionOne'],
+    'leading hyphen' => ['-q1'],
+    'leading underscore' => ['_q1'],
+]);
+
+it('accepts valid lowercase alphanumeric, hyphen, and underscore question keys', function (string $validKey): void {
+    expect(Question::text($validKey, 'Label')->key())->toBe($validKey);
+})->with([
+    ['q1'],
+    ['low_score_reason'],
+    ['follow-up-2'],
+    ['0_rating'],
+]);
+
 it('reports question type metadata accurately', function (): void {
     expect(QuestionType::Select->hasOptions())->toBeTrue()
         ->and(QuestionType::Radio->hasOptions())->toBeTrue()

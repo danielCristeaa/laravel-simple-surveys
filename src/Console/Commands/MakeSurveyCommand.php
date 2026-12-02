@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace DanielCristea\SimpleSurveys\Console\Commands;
 
+use DanielCristea\SimpleSurveys\Survey;
 use Illuminate\Console\GeneratorCommand;
 use Illuminate\Support\Str;
 
@@ -28,8 +29,16 @@ final class MakeSurveyCommand extends GeneratorCommand
     {
         $keyOption = $this->option('key');
 
-        if (is_string($keyOption) && trim($keyOption) === '') {
-            $this->fail('The --key option cannot be empty.');
+        if (is_string($keyOption)) {
+            $trimmedKey = trim($keyOption);
+
+            if ($trimmedKey === '') {
+                $this->fail('The --key option cannot be empty.');
+            }
+
+            if (preg_match(Survey::KEY_PATTERN, $trimmedKey) !== 1) {
+                $this->fail('The --key option must start with a lowercase letter or digit and contain only lowercase letters, digits, hyphens, and underscores.');
+            }
         }
 
         if ($this->isReservedName($this->getNameInput())) {

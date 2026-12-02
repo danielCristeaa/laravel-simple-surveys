@@ -5,7 +5,7 @@
     use DanielCristea\SimpleSurveys\WidgetIcon;
     /** @var \DanielCristea\SimpleSurveys\Survey $activeSurvey */
     $translator = app(SurveyTranslator::class);
-    $widgetId = 'lss-widget-' . \Illuminate\Support\Str::slug($activeSurvey->key());
+    $widgetId = 'lss-widget-'.$activeSurvey->key();
     $resolvedPosition = $position ?? 'bottom-right';
     $resolvedTheme = $theme ?? 'light';
     $resolvedBannerIcon = $bannerIcon ?? WidgetIcon::fromConfig();

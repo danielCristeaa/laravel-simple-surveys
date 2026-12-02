@@ -19,7 +19,7 @@ it('resolves translations from lang/{locale}/simple-surveys.php with regional an
 <?php
 
 return [
-    'nps.v2' => [
+    'nps-v2' => [
         'title' => 'English File Title',
         'banner' => 'English File Banner',
         'description' => 'English File Description',
@@ -44,7 +44,7 @@ PHP);
 <?php
 
 return [
-    'nps.v2' => [
+    'nps-v2' => [
         'title' => 'Titre en français',
         'banner' => '',
         'description' => 'Description en français',
@@ -66,7 +66,7 @@ PHP);
 
     app('translator')->setLoaded([]);
 
-    $survey = Survey::make('nps.v2')
+    $survey = Survey::make('nps-v2')
         ->title('PHP Default Title')
         ->banner('PHP Default Banner')
         ->description('PHP Default Description')

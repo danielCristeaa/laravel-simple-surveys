@@ -243,3 +243,27 @@ it('scopes widget sessionStorage impression deduping by an opaque per-respondent
         ->assertOk()
         ->assertSee('data-lss-respondent="'.$bobHash.'"', false);
 });
+
+it('generates distinct widget DOM IDs for keys differing only by underscore vs hyphen', function (): void {
+    $user = User::create(['name' => 'Dom User', 'email' => 'dom-user@example.com']);
+
+    SimpleSurveys::register(
+        Survey::make('a_b')
+            ->title('Underscore Survey')
+            ->questions([Question::text('q', 'Q')])
+    );
+
+    SimpleSurveys::register(
+        Survey::make('a-b')
+            ->title('Hyphen Survey')
+            ->questions([Question::text('q', 'Q')])
+    );
+
+    $this->actingAs($user);
+
+    $underscoreHtml = Blade::render('<x-simple-surveys::widget survey="a_b" />');
+    $hyphenHtml = Blade::render('<x-simple-surveys::widget survey="a-b" />');
+
+    expect($underscoreHtml)->toContain('id="lss-widget-a_b"')
+        ->and($hyphenHtml)->toContain('id="lss-widget-a-b"');
+});
