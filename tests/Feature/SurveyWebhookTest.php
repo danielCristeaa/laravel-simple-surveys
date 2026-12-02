@@ -12,6 +12,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 
 it('does not dispatch webhooks when disabled and survey has no webhooks', function (): void {
     Queue::fake();
@@ -147,11 +148,16 @@ it('delivers signed per-survey webhooks synchronously when queued is false', fun
 
     Http::assertSentCount(1);
     Http::assertSent(static function (HttpClientRequest $request): bool {
-        $expectedSignature = DispatchSurveyWebhookJob::signPayload($request->body(), 'whsec_per_survey');
+        $timestampHeader = $request->header(DispatchSurveyWebhookJob::TIMESTAMP_HEADER)[0] ?? '';
+        $deliveryHeader = $request->header(DispatchSurveyWebhookJob::DELIVERY_HEADER)[0] ?? '';
+        $timestamp = is_numeric($timestampHeader) ? (int) $timestampHeader : 0;
+        $expectedSignature = DispatchSurveyWebhookJob::signPayload($request->body(), 'whsec_per_survey', $timestamp);
         $decoded = json_decode($request->body(), true);
 
         return $request->url() === 'https://collector.example.test/nps'
             && $request->hasHeader('X-Simple-Surveys-Event', 'survey.submitted')
+            && $timestamp > 0
+            && Str::isUuid($deliveryHeader)
             && $request->hasHeader('X-Simple-Surveys-Signature', $expectedSignature)
             && $request->hasHeader('X-Custom-Team', 'data-eng')
             && is_array($decoded)
@@ -224,4 +230,38 @@ it('does not break survey submissions when a synchronous webhook endpoint fails'
     ])->assertCreated();
 
     Http::assertSentCount(1);
+});
+
+it('verifies timestamped signatures with replay tolerance and preserves delivery ID across retries', function (): void {
+    $body = '{"event":"survey.submitted"}';
+    $secret = 'whsec_replay_test';
+    $now = 1_764_671_500;
+    $signature = DispatchSurveyWebhookJob::signPayload($body, $secret, $now);
+
+    expect(DispatchSurveyWebhookJob::verifySignature($body, $secret, $signature, $now, 300, $now + 120))->toBeTrue()
+        ->and(DispatchSurveyWebhookJob::verifySignature($body, $secret, $signature, $now, 300, $now + 301))->toBeFalse()
+        ->and(DispatchSurveyWebhookJob::verifySignature($body.' ', $secret, $signature, $now, 300, $now))->toBeFalse()
+        ->and(DispatchSurveyWebhookJob::verifySignature($body, $secret, $signature, $now + 1, 300, $now))->toBeFalse();
+
+    $seenDeliveries = [];
+
+    Http::fake(static function (HttpClientRequest $request) use (&$seenDeliveries) {
+        $seenDeliveries[] = $request->header(DispatchSurveyWebhookJob::DELIVERY_HEADER)[0] ?? null;
+
+        return Http::response(['ok' => true], 200);
+    });
+
+    $job = new DispatchSurveyWebhookJob(
+        url: 'https://retry.example.test/hook',
+        eventName: 'survey.submitted',
+        payload: ['event' => 'survey.submitted'],
+        secret: $secret,
+    );
+
+    $job->handle();
+    $job->handle();
+
+    expect($seenDeliveries)->toHaveCount(2)
+        ->and(Str::isUuid((string) $seenDeliveries[0]))->toBeTrue()
+        ->and($seenDeliveries[0])->toBe($seenDeliveries[1]);
 });

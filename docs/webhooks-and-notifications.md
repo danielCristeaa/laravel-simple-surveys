@@ -58,9 +58,14 @@ Survey::make('internal-test')
     ->withoutWebhooks();
 ```
 
-### Payload Format & HMAC Verification
+### Payload Format, Delivery ID & HMAC Verification
 
-Every webhook request sends JSON with `X-Simple-Surveys-Event` (`survey.seen`, `survey.opened`, `survey.dismissed`, or `survey.submitted`):
+Every webhook request sends JSON with these headers:
+
+- `X-Simple-Surveys-Event` — Event name (`survey.seen`, `survey.opened`, `survey.dismissed`, or `survey.submitted`).
+- `X-Simple-Surveys-Delivery` — Unique UUID for the delivery, preserved identically across queue retries so receivers can deduplicate idempotently.
+- `X-Simple-Surveys-Timestamp` — Unix timestamp (seconds) of the delivery attempt.
+- `X-Simple-Surveys-Signature` — Hex HMAC-SHA256 digest of `"{$timestamp}.{$rawJsonBody}"` when a `secret` is configured.
 
 ```json
 {
@@ -93,15 +98,20 @@ Every webhook request sends JSON with `X-Simple-Surveys-Event` (`survey.seen`, `
 }
 ```
 
-When a `secret` is configured, the signature header (`X-Simple-Surveys-Signature` by default) contains the hex HMAC-SHA256 digest of the raw JSON request body:
+When a `secret` is configured, verify both the timestamp window (e.g. 5 minutes to prevent replay attacks) and the HMAC-SHA256 signature over `"{$timestamp}.{$rawBody}"`:
 
 ```php
-$expected = hash_hmac('sha256', $request->getContent(), config('services.surveys.webhook_secret'));
+$timestamp = (int) $request->header('X-Simple-Surveys-Timestamp');
+$signature = (string) $request->header('X-Simple-Surveys-Signature');
 
-abort_unless(
-    hash_equals($expected, (string) $request->header('X-Simple-Surveys-Signature')),
-    401,
-);
+abort_if(abs(time() - $timestamp) > 300, 401);
+
+$expected = hash_hmac('sha256', $timestamp.'.'.$request->getContent(), config('services.surveys.webhook_secret'));
+
+abort_unless(hash_equals($expected, $signature), 401);
+
+// Optional idempotency check using X-Simple-Surveys-Delivery
+$deliveryId = (string) $request->header('X-Simple-Surveys-Delivery');
 ```
 
 ---
