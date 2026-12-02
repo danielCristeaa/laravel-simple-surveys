@@ -193,10 +193,32 @@ final class SurveySynchronizer
             || $existing->label !== $attributes['label']
             || $existing->help_text !== $attributes['help_text']
             || $existing->placeholder !== $attributes['placeholder']
-            || $existing->options !== $attributes['options']
-            || $existing->constraints !== $attributes['constraints']
+            || ! $this->mapsEqual($existing->options, $attributes['options'])
+            || ! $this->mapsEqual($existing->constraints, $attributes['constraints'])
             || (bool) $existing->is_required !== $attributes['is_required']
             || (int) $existing->sort_order !== $attributes['sort_order'];
+    }
+
+    /**
+     * Compare two nullable associative arrays ignoring key order (MySQL JSON columns reorder object keys).
+     *
+     * @param  array<string, mixed>|null  $a
+     * @param  array<string, mixed>|null  $b
+     */
+    private function mapsEqual(?array $a, ?array $b): bool
+    {
+        if ($a === null && $b === null) {
+            return true;
+        }
+
+        if ($a === null || $b === null) {
+            return false;
+        }
+
+        ksort($a);
+        ksort($b);
+
+        return $a === $b;
     }
 
     private function datesEqual(?CarbonInterface $a, ?CarbonInterface $b): bool

@@ -273,7 +273,7 @@ PHP);
 
     expect($record->title)->toBe('Global NPS')
         ->and($record->questions->first()?->label)->toBe('Discovery Source')
-        ->and($record->questions->first()?->options)->toBe(['google' => 'Google', 'friend' => 'Friend']);
+        ->and($record->questions->first()?->options)->toEqual(['google' => 'Google', 'friend' => 'Friend']);
 
     $frenchResponse = SurveyResponse::query()->forSurvey($record)->forRespondent($frenchUser)->firstOrFail();
     $englishResponse = SurveyResponse::query()->forSurvey($record)->forRespondent($englishUser)->firstOrFail();

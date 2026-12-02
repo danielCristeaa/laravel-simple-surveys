@@ -12,6 +12,7 @@ use DanielCristea\SimpleSurveys\SimpleSurveysServiceProvider;
 use DanielCristea\SimpleSurveys\Tests\Support\User;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Application;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Translation\FileLoader;
@@ -35,6 +36,10 @@ abstract class TestCase extends Orchestra
         if ($this->isolatedLangPath !== null && File::isDirectory($this->isolatedLangPath)) {
             File::deleteDirectory($this->isolatedLangPath);
             $this->isolatedLangPath = null;
+        }
+
+        foreach (array_keys(DB::getConnections()) as $connectionName) {
+            DB::disconnect($connectionName);
         }
 
         parent::tearDown();

@@ -28,17 +28,17 @@ it('persists scale labels in database constraints on sync and clears them when r
     $record = SurveyRecord::query()->byKey('nps-sync')->with('questions')->firstOrFail();
     $questions = $record->questions->keyBy('key');
 
-    expect($questions->get('nps')?->constraints)->toBe([
+    expect($questions->get('nps')?->constraints)->toEqual([
         'min' => 0,
         'max' => 10,
         'min_label' => 'Not at all likely',
         'max_label' => 'Extremely likely',
-    ])->and($questions->get('csat')?->constraints)->toBe([
+    ])->and($questions->get('csat')?->constraints)->toEqual([
         'min' => 1,
         'max' => 5,
         'min_label' => 'Poor',
         'max_label' => 'Great',
-    ])->and($questions->get('plain')?->constraints)->toBe([
+    ])->and($questions->get('plain')?->constraints)->toEqual([
         'min' => 1,
         'max' => 5,
     ]);
@@ -64,7 +64,7 @@ it('persists scale labels in database constraints on sync and clears them when r
         ->where('key', 'nps')
         ->firstOrFail();
 
-    expect($updatedQuestion->constraints)->toBe([
+    expect($updatedQuestion->constraints)->toEqual([
         'min' => 0,
         'max' => 10,
     ]);

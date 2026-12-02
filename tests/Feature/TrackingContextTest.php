@@ -102,7 +102,7 @@ it('resolves configured cookies and custom tracking context across all lifecycle
 
     $response = SurveyResponse::query()->forSurvey('lifecycle-tracking')->forRespondent($alice)->firstOrFail();
 
-    expect($response->metadata)->toBe([
+    expect($response->metadata)->toEqual([
         'url' => '/dashboard',
         'duration_ms' => 4250,
         'locale' => 'en',

@@ -142,7 +142,7 @@ it('anonymizes a respondent while scrubbing PII metadata and preserving aggregat
     expect($anonymizedResponse)->not->toBeNull()
         ->and($anonymizedResponse?->respondent_type)->toStartWith('anonymous:')
         ->and((int) $anonymizedResponse?->respondent_id)->toBe(0)
-        ->and($anonymizedResponse?->metadata)->toBe([
+        ->and($anonymizedResponse?->metadata)->toEqual([
             'duration_ms' => 4200,
             'locale' => 'fr',
         ]);
@@ -298,7 +298,10 @@ it('supports forget and anonymize with uuid respondent_key_type', function (): v
         ->and($anonymizedRows->every(
             static fn (SurveyResponse $row): bool => str_starts_with($row->respondent_type, 'anonymous:')
                 && $row->respondent_id === '00000000-0000-0000-0000-000000000000'
-                && $row->metadata === ['duration_ms' => 1500, 'locale' => 'en']
+                && is_array($row->metadata)
+                && count($row->metadata) === 2
+                && ($row->metadata['duration_ms'] ?? null) === 1500
+                && ($row->metadata['locale'] ?? null) === 'en'
         ))->toBeTrue()
         ->and(SurveyAnswer::query()->count())->toBe(2)
         ->and(SurveyImpression::query()->forSurvey('uuid-survey')->count())->toBe(2)
@@ -350,7 +353,10 @@ it('supports forget and anonymize with ulid respondent_key_type', function (): v
         ->and($anonymizedRows->every(
             static fn (SurveyResponse $row): bool => str_starts_with($row->respondent_type, 'anonymous:')
                 && $row->respondent_id === '00000000000000000000000000'
-                && $row->metadata === ['duration_ms' => 2100, 'locale' => 'en']
+                && is_array($row->metadata)
+                && count($row->metadata) === 2
+                && ($row->metadata['duration_ms'] ?? null) === 2100
+                && ($row->metadata['locale'] ?? null) === 'en'
         ))->toBeTrue()
         ->and(SurveyAnswer::query()->count())->toBe(2)
         ->and(SurveyImpression::query()->forSurvey('ulid-survey')->count())->toBe(2)

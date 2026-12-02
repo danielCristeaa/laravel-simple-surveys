@@ -154,8 +154,8 @@ it('aggregates all question types accurately and renders the show page', functio
 
     expect($byKey['score']['stats'])->toBe(['avg' => 4.0, 'min' => 3.0, 'max' => 5.0])
         ->and($byKey['seats']['stats'])->toBe(['avg' => 20.0, 'min' => 10.0, 'max' => 30.0])
-        ->and(collect($byKey['source']['breakdown'])->pluck('count', 'value')->all())->toBe(['google' => 1, 'friend' => 1])
-        ->and(collect($byKey['features']['breakdown'])->pluck('count', 'value')->all())->toBe(['api' => 2, 'ui' => 1])
+        ->and(collect($byKey['source']['breakdown'])->pluck('count', 'value')->all())->toEqual(['google' => 1, 'friend' => 1])
+        ->and(collect($byKey['features']['breakdown'])->pluck('count', 'value')->all())->toEqual(['api' => 2, 'ui' => 1])
         ->and(collect($byKey['recommend']['breakdown'])->pluck('count', 'label')->all())->toBe(['Yes' => 1, 'No' => 1])
         ->and($byKey['notes']['answered_count'])->toBe(2);
 

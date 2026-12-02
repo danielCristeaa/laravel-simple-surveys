@@ -148,7 +148,7 @@ it('lets admins customize survey appearance with live preview, applies it everyw
     SimpleSurveys::sync();
 
     $record = SurveyRecord::query()->byKey('nps-pulse')->firstOrFail();
-    expect($record->appearance)->toBe([
+    expect($record->appearance)->toEqual([
         'position' => 'center',
         'theme' => 'dark',
         'styles' => [

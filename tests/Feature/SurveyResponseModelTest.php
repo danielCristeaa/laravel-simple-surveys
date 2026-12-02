@@ -55,7 +55,7 @@ it('syncs code-registered surveys and questions into the database idempotently',
         ->and($record->questions[0]->key)->toBe('score')
         ->and($record->questions[0]->type)->toBe(QuestionType::Rating)
         ->and($record->questions[0]->label)->toBe('Updated Score')
-        ->and($record->questions[1]->options)->toBe(['google' => 'Google', 'friend' => 'Friend']);
+        ->and($record->questions[1]->options)->toEqual(['google' => 'Google', 'friend' => 'Friend']);
 });
 
 it('stores relational responses, typed answers, and dismissals with scopes', function (): void {
