@@ -14,6 +14,8 @@ final class SurveyTrackingContextResolver
 {
     private const MAX_DURATION_MS = 86_400_000;
 
+    public const MAX_URL_LENGTH = 2048;
+
     private ?Closure $resolver = null;
 
     public function resolveUsing(?Closure $resolver): void
@@ -69,13 +71,13 @@ final class SurveyTrackingContextResolver
         $url = $request->input('url');
 
         if (is_string($url) && trim($url) !== '') {
-            return trim($url);
+            return mb_substr(trim($url), 0, self::MAX_URL_LENGTH);
         }
 
         $referer = $request->headers->get('referer');
 
         if (is_string($referer) && trim($referer) !== '') {
-            return trim($referer);
+            return mb_substr(trim($referer), 0, self::MAX_URL_LENGTH);
         }
 
         return null;

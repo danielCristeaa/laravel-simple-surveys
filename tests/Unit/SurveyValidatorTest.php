@@ -217,3 +217,58 @@ it('hides transitively dependent chained questions when an ancestor condition fa
         'other_reason' => 'Missing SSO',
     ]);
 });
+
+it('enforces default max length bounds on text, textarea, and optionless checkbox questions', function (): void {
+    $survey = Survey::make('bounded-inputs')->questions([
+        Question::text('short', 'Short text'),
+        Question::textarea('long', 'Long text'),
+        Question::textarea('custom_long', 'Custom long')->maxLength(6000),
+        Question::checkbox('tags', 'Tags'),
+    ]);
+
+    $validator = app(SurveyValidator::class);
+
+    // Exceeds default 5000 char limit on text & textarea
+    try {
+        $validator->validate($survey, [
+            'answers' => [
+                'short' => str_repeat('a', SurveyValidator::DEFAULT_TEXT_MAX_LENGTH + 1),
+                'long' => str_repeat('b', SurveyValidator::DEFAULT_TEXT_MAX_LENGTH + 1),
+                'custom_long' => str_repeat('c', 5500),
+                'tags' => array_fill(0, SurveyValidator::DEFAULT_CHECKBOX_MAX_ITEMS + 1, 'tag'),
+            ],
+        ]);
+
+        test()->fail('Expected ValidationException was not thrown.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())
+            ->toHaveKeys(['answers.short', 'answers.long', 'answers.tags'])
+            ->not->toHaveKey('answers.custom_long');
+    }
+
+    // Rejects overly long or non-string items in optionless checkbox
+    try {
+        $validator->validate($survey, [
+            'answers' => [
+                'tags' => [str_repeat('x', SurveyValidator::DEFAULT_CHECKBOX_ITEM_MAX_LENGTH + 1)],
+            ],
+        ]);
+
+        test()->fail('Expected ValidationException was not thrown.');
+    } catch (ValidationException $exception) {
+        expect($exception->errors())->toHaveKey('answers.tags.0');
+    }
+
+    // Within defaults passes cleanly
+    $valid = $validator->validate($survey, [
+        'answers' => [
+            'short' => str_repeat('a', SurveyValidator::DEFAULT_TEXT_MAX_LENGTH),
+            'custom_long' => str_repeat('c', 6000),
+            'tags' => ['alpha', 'beta'],
+        ],
+    ]);
+
+    expect($valid['tags'])->toBe(['alpha', 'beta'])
+        ->and(strlen((string) $valid['short']))->toBe(SurveyValidator::DEFAULT_TEXT_MAX_LENGTH)
+        ->and(strlen((string) $valid['custom_long']))->toBe(6000);
+});

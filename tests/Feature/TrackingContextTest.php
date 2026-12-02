@@ -310,3 +310,26 @@ it('derives duration_ms server-side from first_opened_at and preserves point-in-
         ->toContain(',en,pro')
         ->toContain(',en,enterprise');
 });
+
+it('caps overly long tracking url values to 2048 characters', function (): void {
+    $user = User::create(['name' => 'Long Url User', 'email' => 'long-url@example.com']);
+
+    SimpleSurveys::register(
+        Survey::make('url-cap-survey')
+            ->questions([Question::text('note', 'Note')])
+    );
+
+    $longUrl = 'https://example.com/'.str_repeat('a', 3000);
+
+    $this->actingAs($user)
+        ->postJson(route('simple-surveys.responses.store', 'url-cap-survey'), [
+            'answers' => ['note' => 'ok'],
+            'url' => $longUrl,
+        ])
+        ->assertCreated();
+
+    $response = SurveyResponse::query()->forSurvey('url-cap-survey')->forRespondent($user)->firstOrFail();
+
+    expect($response->metadata['url'] ?? null)->toBeString()
+        ->and(mb_strlen((string) ($response->metadata['url'] ?? '')))->toBe(2048);
+});

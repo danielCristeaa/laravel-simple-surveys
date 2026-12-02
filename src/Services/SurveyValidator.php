@@ -13,6 +13,12 @@ use Illuminate\Validation\ValidationException;
 
 final class SurveyValidator
 {
+    public const DEFAULT_TEXT_MAX_LENGTH = 5000;
+
+    public const DEFAULT_CHECKBOX_MAX_ITEMS = 100;
+
+    public const DEFAULT_CHECKBOX_ITEM_MAX_LENGTH = 500;
+
     public function __construct(
         private readonly SurveyTranslator $translator,
     ) {}
@@ -101,11 +107,16 @@ final class SurveyValidator
             $field = 'answers.'.$question->key();
             $rules[$field] = $this->rulesForQuestion($question);
 
-            if ($question->type() === QuestionType::Checkbox && $question->getOptions() !== []) {
-                $rules[$field.'.*'] = [
-                    'string',
-                    Rule::in(array_keys($question->getOptions())),
-                ];
+            if ($question->type() === QuestionType::Checkbox) {
+                $rules[$field.'.*'] = $question->getOptions() !== []
+                    ? [
+                        'string',
+                        Rule::in(array_keys($question->getOptions())),
+                    ]
+                    : [
+                        'string',
+                        'max:'.self::DEFAULT_CHECKBOX_ITEM_MAX_LENGTH,
+                    ];
             }
         }
 
@@ -139,10 +150,7 @@ final class SurveyValidator
             case QuestionType::Text:
             case QuestionType::Textarea:
                 $rules[] = 'string';
-
-                if ($question->getMaxLength() !== null) {
-                    $rules[] = 'max:'.$question->getMaxLength();
-                }
+                $rules[] = 'max:'.($question->getMaxLength() ?? self::DEFAULT_TEXT_MAX_LENGTH);
                 break;
 
             case QuestionType::Number:
@@ -180,6 +188,8 @@ final class SurveyValidator
 
             case QuestionType::Checkbox:
                 $rules[] = 'array';
+                $optionsCount = count($question->getOptions());
+                $rules[] = 'max:'.($optionsCount > 0 ? $optionsCount : self::DEFAULT_CHECKBOX_MAX_ITEMS);
                 break;
 
             case QuestionType::Boolean:
