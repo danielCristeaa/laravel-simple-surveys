@@ -317,3 +317,40 @@ it('accepts submissions on a reopened survey even when its code ends_at is in th
         ])
         ->assertCreated();
 });
+
+it('does not persist all-null answer rows for unanswered or hidden questions', function (): void {
+    $user = User::create(['name' => 'Sparse User', 'email' => 'sparse@example.com']);
+
+    SimpleSurveys::register(
+        Survey::make('sparse-answers-survey')
+            ->questions([
+                Question::rating('score', 'Score')->scale(1, 5)->required(),
+                Question::textarea('low_reason', 'Why?')->when('score', '<=', 2),
+                Question::text('optional_note', 'Optional note'),
+                Question::checkbox('tags', 'Tags')->options(['a' => 'A', 'b' => 'B']),
+            ])
+    );
+
+    $this->actingAs($user)
+        ->postJson(route('simple-surveys.responses.store', 'sparse-answers-survey'), [
+            'answers' => [
+                'score' => 5,
+                'low_reason' => 'Stale hidden value',
+                'optional_note' => '',
+                'tags' => [],
+            ],
+        ])
+        ->assertCreated();
+
+    $response = SurveyResponse::query()
+        ->forSurvey('sparse-answers-survey')
+        ->forRespondent($user)
+        ->with('answers.question')
+        ->firstOrFail();
+
+    expect($response->answers)->toHaveCount(1)
+        ->and($response->answerFor('score'))->toBe(5)
+        ->and($response->answerFor('low_reason'))->toBeNull()
+        ->and($response->answerFor('optional_note'))->toBeNull()
+        ->and($response->answerFor('tags'))->toBeNull();
+});

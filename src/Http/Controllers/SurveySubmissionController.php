@@ -179,10 +179,20 @@ final class SurveySubmissionController
                             continue;
                         }
 
+                        $encoded = $this->encodeAnswerValue($questionModel->type, $value);
+
+                        if (
+                            $encoded['value'] === null
+                            && $encoded['value_numeric'] === null
+                            && ($encoded['value_json'] === null || $encoded['value_json'] === [])
+                        ) {
+                            continue;
+                        }
+
                         SurveyAnswer::query()->create([
                             'response_id' => $response->getKey(),
                             'question_id' => $questionModel->getKey(),
-                            ...$this->encodeAnswerValue($questionModel->type, $value),
+                            ...$encoded,
                         ]);
                     }
 
