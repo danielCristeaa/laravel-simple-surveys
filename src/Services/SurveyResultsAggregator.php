@@ -16,6 +16,7 @@ use DanielCristea\SimpleSurveys\Models\SurveyQuestion;
 use DanielCristea\SimpleSurveys\Models\SurveyRecord;
 use DanielCristea\SimpleSurveys\Models\SurveyResponse;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
+use Illuminate\Database\Connection;
 use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Collection;
@@ -375,8 +376,14 @@ final class SurveyResultsAggregator
         if ($search !== '') {
             $like = '%'.addcslashes($search, '%_\\').'%';
             $responsesQuery->where(static function (EloquentBuilder $query) use ($like, $search): void {
-                $query->where('respondent_id', 'like', $like)
-                    ->orWhere('metadata->url', 'like', $like)
+                $connection = $query->getConnection();
+                if ($connection instanceof Connection && $connection->getDriverName() === 'pgsql') {
+                    $query->whereRaw('CAST("respondent_id" AS TEXT) ILIKE ?', [$like]);
+                } else {
+                    $query->where('respondent_id', 'like', $like);
+                }
+
+                $query->orWhere('metadata->url', 'like', $like)
                     ->orWhere('metadata->locale', 'like', $like)
                     ->orWhereHas('answers', static function (EloquentBuilder $answerQuery) use ($like, $search): void {
                         $answerQuery->where('value', 'like', $like)

@@ -829,3 +829,46 @@ it('returns an Inertia external redirect response for authorized Inertia GET req
         ->get($url)
         ->assertOk();
 });
+
+it('searches responses by respondent_id safely across database drivers', function (): void {
+    $admin = User::create(['name' => 'Search Admin', 'email' => 'search-admin@example.com', 'is_admin' => true]);
+    $userA = User::create(['name' => 'Alpha User', 'email' => 'alpha-search@example.com']);
+    $userB = User::create(['name' => 'Beta User', 'email' => 'beta-search@example.com']);
+
+    SimpleSurveys::register(
+        Survey::make('search-respondent-survey')
+            ->title('Search Respondent Survey')
+            ->questions([Question::text('note', 'Note')])
+    );
+
+    $this->actingAs($userA)
+        ->postJson(route('simple-surveys.responses.store', 'search-respondent-survey'), [
+            'answers' => ['note' => 'first response'],
+        ])
+        ->assertCreated();
+
+    $this->actingAs($userB)
+        ->postJson(route('simple-surveys.responses.store', 'search-respondent-survey'), [
+            'answers' => ['note' => 'second response'],
+        ])
+        ->assertCreated();
+
+    $aggregator = app(SurveyResultsAggregator::class);
+    $filtered = $aggregator->forSurvey('search-respondent-survey', 15, [
+        'q' => (string) $userA->getKey(),
+    ]);
+
+    expect($filtered)->not->toBeNull()
+        ->and($filtered['responses']->total())->toBe(1)
+        ->and((string) $filtered['responses']->first()->respondent_id)->toBe((string) $userA->getKey());
+
+    $this->actingAs($admin)
+        ->get(route('simple-surveys.admin.show', [
+            'surveyKey' => 'search-respondent-survey',
+            'tab' => 'responses',
+            'q' => (string) $userB->getKey(),
+        ]))
+        ->assertOk()
+        ->assertSee('second response')
+        ->assertDontSee('first response');
+});
