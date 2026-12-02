@@ -73,6 +73,8 @@ Survey::make('app-nps')
 3. If both `onRoutes` and `onPaths` are specified, matching **either** allows the survey.
 4. For headless SPAs (React Router / Vue Router), prefer `->onPaths()` / `->exceptPaths()` and pass `?url=/current-path` to `GET /{prefix}/eligible`.
 
+> **Security Note:** In dynamic (`<x-simple-surveys::widget dynamic />`) and headless API modes, `?url=` is supplied by the client and is intended purely for UX placement—not access control. Always use `->target()` or `->targetUser()` to enforce server-side audience eligibility.
+
 ---
 
 ## Scheduling & Status Flags

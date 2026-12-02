@@ -37,7 +37,7 @@ All customer endpoints (`GET /eligible`, `GET /widget`, and `POST` lifecycle/sub
 ## 2. Configure CORS, Page Targeting & Admin
 
 - **Cross-origin SPAs:** Add your route prefix (e.g. `'api/simple-surveys/*'`) to `paths` in Laravel's `config/cors.php`.
-- **Page targeting:** Because Laravel does not know client-side React Router / Vue Router route names, pass the current browser path as `?url=/dashboard` to `GET /{prefix}/eligible` and use `->onPaths(...)` / `->exceptPaths(...)` in your survey definitions instead of `->onRoutes(...)`.
+- **Page targeting:** Because Laravel does not know client-side React Router / Vue Router route names, pass the current browser path as `?url=/dashboard` to `GET /{prefix}/eligible` and use `->onPaths(...)` / `->exceptPaths(...)` in your survey definitions instead of `->onRoutes(...)`. Note that `?url=` is client-controlled and intended for UX placement only—never treat it as an access-control boundary (use `->target()` / `->targetUser()` for server-side authorization).
 - **Admin Results on API-Only Apps:** `/simple-surveys/admin` is a session-authenticated Blade UI. If your backend has no web `/login` route, you have three lightweight options:
   1. Protect `/simple-surveys/admin` with HTTP Basic Auth (`'admin' => ['middleware' => ['web', 'auth.basic']]`) so admins can still use the built-in dashboard without building any frontend views.
   2. Inspect funnel metrics and question breakdowns straight from the CLI with `php artisan simple-surveys:results {key?} --json`.
@@ -223,6 +223,69 @@ export function SurveyWidget({ apiBase = 'https://api.example.com', token, pathn
 
   const setAnswer = (key, value) => setAnswers((prev) => ({ ...prev, [key]: value }));
 
+  const toggleCheckbox = (key, optionValue) => {
+    setAnswers((prev) => {
+      const current = Array.isArray(prev[key]) ? prev[key] : [];
+      const next = current.includes(optionValue)
+        ? current.filter((v) => v !== optionValue)
+        : [...current, optionValue];
+      return { ...prev, [key]: next };
+    });
+  };
+
+  const matchesCondition = (condition, currentAnswers) => {
+    const raw = currentAnswers[condition.question];
+    if (raw === undefined || raw === null || raw === '' || (Array.isArray(raw) && raw.length === 0)) {
+      return false;
+    }
+
+    const expected = condition.value;
+    const toScalar = (v) => (typeof v === 'boolean' ? (v ? '1' : '0') : String(v));
+
+    switch (condition.operator) {
+      case '=':
+        return toScalar(raw) === toScalar(expected);
+      case '!=':
+        return toScalar(raw) !== toScalar(expected);
+      case '>':
+        return Number(raw) > Number(expected);
+      case '>=':
+        return Number(raw) >= Number(expected);
+      case '<':
+        return Number(raw) < Number(expected);
+      case '<=':
+        return Number(raw) <= Number(expected);
+      case 'in':
+        return Array.isArray(expected) && expected.map(toScalar).includes(toScalar(raw));
+      case 'not_in':
+        return Array.isArray(expected) && !expected.map(toScalar).includes(toScalar(raw));
+      case 'contains':
+        return Array.isArray(raw)
+          ? raw.map(toScalar).includes(toScalar(expected))
+          : toScalar(raw).includes(toScalar(expected));
+      case 'not_contains':
+        return Array.isArray(raw)
+          ? !raw.map(toScalar).includes(toScalar(expected))
+          : !toScalar(raw).includes(toScalar(expected));
+      default:
+        return false;
+    }
+  };
+
+  const questionsByKey = Object.fromEntries(survey.questions.map((q) => [q.key, q]));
+  const isQuestionVisible = (question, visited = new Set()) => {
+    if (!question.conditions || question.conditions.length === 0) return true;
+    if (visited.has(question.key)) return false;
+    visited.add(question.key);
+
+    return question.conditions.every((cond) => {
+      const parent = questionsByKey[cond.question];
+      return parent && isQuestionVisible(parent, visited) && matchesCondition(cond, answers);
+    });
+  };
+
+  const visibleQuestions = survey.questions.filter((q) => isQuestionVisible(q));
+
   if (!open) {
     return (
       <div className="survey-banner">
@@ -242,7 +305,7 @@ export function SurveyWidget({ apiBase = 'https://api.example.com', token, pathn
         <p>{thanks}</p>
       ) : (
         <form onSubmit={handleSubmit}>
-          {survey.questions.map((q) => (
+          {visibleQuestions.map((q) => (
             <div key={q.key}>
               <label>{q.label}{q.required ? ' *' : ''}</label>
               {q.type === 'rating' && (
@@ -269,6 +332,37 @@ export function SurveyWidget({ apiBase = 'https://api.example.com', token, pathn
                     <option key={val} value={val}>{label}</option>
                   ))}
                 </select>
+              )}
+              {q.type === 'radio' && (
+                <fieldset>
+                  {Object.entries(q.options).map(([val, label]) => (
+                    <label key={val}>
+                      <input
+                        type="radio"
+                        name={q.key}
+                        value={val}
+                        checked={answers[q.key] === val}
+                        onChange={() => setAnswer(q.key, val)}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </fieldset>
+              )}
+              {q.type === 'checkbox' && (
+                <fieldset>
+                  {Object.entries(q.options).map(([val, label]) => (
+                    <label key={val}>
+                      <input
+                        type="checkbox"
+                        value={val}
+                        checked={Array.isArray(answers[q.key]) && answers[q.key].includes(val)}
+                        onChange={() => toggleCheckbox(q.key, val)}
+                      />
+                      {label}
+                    </label>
+                  ))}
+                </fieldset>
               )}
               {q.type === 'boolean' && (
                 <div>

@@ -226,7 +226,7 @@ final class User extends Authenticatable
 
 ### Step 2: Erase or Anonymize When Deleting a User
 
-Call `anonymizeSurveyData()` if you want to keep aggregate ratings, open/completion funnels, and locale/duration stats while removing the user's identity, page URLs, and tracking context—or call `forgetSurveyData()` to wipe all of their survey data completely:
+Call `anonymizeSurveyData()` if you want to keep aggregate ratings, open/completion funnels, and locale/duration stats while removing the user's identity, page URLs, and tracking context—or call `forgetSurveyData()` to wipe all of their survey data completely (note that `anonymizeSurveyData()` retains `SurveyAnswer` rows, including any free-text answers where a user may have typed personal information):
 
 ```php
 // app/Models/User.php (or inside a queued GDPR deletion job)
