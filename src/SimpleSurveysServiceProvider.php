@@ -127,15 +127,17 @@ final class SimpleSurveysServiceProvider extends PackageServiceProvider
 
         $middleware = config('simple-surveys.routes.middleware', ['web', 'auth']);
         $resolvedMiddleware = is_array($middleware) ? $middleware : ['web', 'auth'];
+        $hasCustomThrottle = $this->hasThrottleMiddleware($resolvedMiddleware);
 
-        $throttleMiddleware = $this->resolveThrottleMiddleware();
+        $writeMiddleware = $resolvedMiddleware;
+        $writeThrottle = $this->resolveThrottleMiddleware('write');
 
-        if ($throttleMiddleware !== null && ! $this->hasThrottleMiddleware($resolvedMiddleware)) {
-            $resolvedMiddleware[] = $throttleMiddleware;
+        if ($writeThrottle !== null && ! $hasCustomThrottle) {
+            $writeMiddleware[] = $writeThrottle;
         }
 
         Route::prefix($resolvedPrefix)
-            ->middleware($resolvedMiddleware)
+            ->middleware($writeMiddleware)
             ->group(__DIR__.'/../routes/web.php');
 
         $readOnlyMiddleware = array_values(array_filter(
@@ -144,14 +146,24 @@ final class SimpleSurveysServiceProvider extends PackageServiceProvider
                 || ($item !== 'auth' && ! str_starts_with($item, 'auth:')),
         ));
 
+        $readThrottle = $this->resolveThrottleMiddleware('read');
+
+        if ($readThrottle !== null && ! $hasCustomThrottle) {
+            $readOnlyMiddleware[] = $readThrottle;
+        }
+
         Route::prefix($resolvedPrefix)
             ->middleware($readOnlyMiddleware)
             ->group(__DIR__.'/../routes/eligible.php');
     }
 
-    private function resolveThrottleMiddleware(): ?string
+    private function resolveThrottleMiddleware(string $bucket): ?string
     {
         $throttle = config('simple-surveys.routes.throttle', '60,1');
+
+        if (is_array($throttle)) {
+            $throttle = $throttle[$bucket] ?? null;
+        }
 
         if (! is_string($throttle)) {
             return null;
@@ -163,8 +175,18 @@ final class SimpleSurveysServiceProvider extends PackageServiceProvider
             return null;
         }
 
+        $prefix = 'simple-surveys-'.$bucket;
+
         if ($this->isThrottleMiddleware($trimmed)) {
+            if (preg_match('/^throttle:\d+,\d+$/', $trimmed) === 1) {
+                return $trimmed.','.$prefix;
+            }
+
             return $trimmed;
+        }
+
+        if (preg_match('/^\d+,\d+$/', $trimmed) === 1) {
+            return 'throttle:'.$trimmed.','.$prefix;
         }
 
         return 'throttle:'.$trimmed;

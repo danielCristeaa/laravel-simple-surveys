@@ -36,23 +36,25 @@ function customerRouteMiddleware(string $routeName): array
     return $route->gatherMiddleware();
 }
 
-it('defaults routes.throttle to 60,1 and registers throttle middleware on all customer routes', function (): void {
+it('defaults routes.throttle to 60,1 and registers separate read and write throttle buckets on customer routes', function (): void {
     expect(config('simple-surveys.routes.throttle'))->toBe('60,1');
 
-    $customerRoutes = [
-        'simple-surveys.eligible',
-        'simple-surveys.widget',
+    foreach (['simple-surveys.eligible', 'simple-surveys.widget'] as $readRoute) {
+        expect(customerRouteMiddleware($readRoute))->toContain('throttle:60,1,simple-surveys-read');
+    }
+
+    foreach ([
         'simple-surveys.impression',
         'simple-surveys.open',
         'simple-surveys.responses.store',
         'simple-surveys.dismiss',
-    ];
-
-    foreach ($customerRoutes as $routeName) {
-        expect(customerRouteMiddleware($routeName))->toContain('throttle:60,1');
+    ] as $writeRoute) {
+        expect(customerRouteMiddleware($writeRoute))->toContain('throttle:60,1,simple-surveys-write');
     }
 
-    expect(customerRouteMiddleware('simple-surveys.admin.index'))->not->toContain('throttle:60,1');
+    expect(customerRouteMiddleware('simple-surveys.admin.index'))
+        ->not->toContain('throttle:60,1,simple-surveys-read')
+        ->not->toContain('throttle:60,1,simple-surveys-write');
 });
 
 it('returns 429 Too Many Requests when custom throttle limit is exceeded across all customer endpoints', function (string $method, string $routeName, array $params, array $payload): void {
@@ -92,11 +94,11 @@ it('supports explicit throttle prefix without double-prefixing', function (): vo
     reRegisterCustomerRoutes();
 
     expect(customerRouteMiddleware('simple-surveys.eligible'))
-        ->toContain('throttle:2,1')
+        ->toContain('throttle:2,1,simple-surveys-read')
         ->not->toContain('throttle:throttle:2,1');
 
     expect(customerRouteMiddleware('simple-surveys.open'))
-        ->toContain('throttle:2,1')
+        ->toContain('throttle:2,1,simple-surveys-write')
         ->not->toContain('throttle:throttle:2,1');
 
     $user = User::create(['name' => 'Explicit Prefix', 'email' => 'prefix@example.com']);
@@ -162,7 +164,8 @@ it('does not duplicate throttle middleware when routes.middleware already includ
         $stack = customerRouteMiddleware($routeName);
 
         expect($stack)->toContain($existingThrottle)
-            ->and($stack)->not->toContain('throttle:60,1');
+            ->and($stack)->not->toContain('throttle:60,1,simple-surveys-read')
+            ->and($stack)->not->toContain('throttle:60,1,simple-surveys-write');
     }
 })->with([
     'bare throttle alias' => ['throttle'],
@@ -172,3 +175,30 @@ it('does not duplicate throttle middleware when routes.middleware already includ
     'ThrottleRequestsWithRedis class' => [ThrottleRequestsWithRedis::class],
     'ThrottleRequestsWithRedis::with' => [ThrottleRequestsWithRedis::with(15, 1)],
 ]);
+
+it('isolates read and write throttle buckets and supports independent array limits', function (): void {
+    config()->set('simple-surveys.routes.throttle', [
+        'read' => '2,1',
+        'write' => '2,1',
+    ]);
+    reRegisterCustomerRoutes();
+
+    $user = User::create(['name' => 'Split Bucket', 'email' => 'split-bucket@example.com']);
+
+    SimpleSurveys::register(
+        Survey::make('split-bucket-survey')
+            ->questions([Question::text('feedback', 'Feedback')])
+    );
+
+    // Exhaust the read bucket on GET /eligible
+    $this->actingAs($user)->getJson(route('simple-surveys.eligible'))->assertOk();
+    $this->actingAs($user)->getJson(route('simple-surveys.eligible'))->assertOk();
+    $this->actingAs($user)->getJson(route('simple-surveys.eligible'))->assertTooManyRequests();
+
+    // Write bucket is unaffected — user can still submit cleanly
+    $this->actingAs($user)
+        ->postJson(route('simple-surveys.responses.store', 'split-bucket-survey'), [
+            'answers' => ['feedback' => 'Still works!'],
+        ])
+        ->assertCreated();
+});

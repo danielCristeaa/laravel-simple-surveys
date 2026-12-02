@@ -25,10 +25,10 @@ Publish `config/simple-surveys.php` and configure your API guard and route setti
 
 ### Rate Limiting (`routes.throttle`)
 
-All customer endpoints (`GET /eligible`, `GET /widget`, and `POST` lifecycle/submission routes) are rate-limited by default at `60` requests per minute (`'throttle' => '60,1'`) to protect against buggy SPA loops or abusive traffic, returning `429 Too Many Requests` when exceeded:
+All customer endpoints (`GET /eligible`, `GET /widget`, and `POST` lifecycle/submission routes) are rate-limited by default at `60` requests per minute (`'throttle' => '60,1'`) using **separate read (`GET`) and write (`POST`) buckets** so heavy SPA navigation cannot exhaust a user's submission quota, returning `429 Too Many Requests` when exceeded:
 
-- **Default:** `'60,1'` (normalized to `throttle:60,1`; an explicit `'throttle:60,1'` is also accepted without double-prefixing).
-- **Custom limits:** Set e.g. `'throttle' => '120,1'` for higher traffic ceilings.
+- **Default:** `'60,1'` (applied as `throttle:60,1,simple-surveys-read` on `GET` routes and `throttle:60,1,simple-surveys-write` on `POST` routes).
+- **Separate read/write limits:** Pass an array such as `'throttle' => ['read' => '120,1', 'write' => '30,1']` (set either key to `null` to disable throttling for that group only).
 - **Named `RateLimiter`:** Set `'throttle' => 'simple-surveys'` and define `RateLimiter::for('simple-surveys', fn (Request $request) => Limit::perMinute(60)->by($request->user()?->id ?: $request->ip()))` in your `AppServiceProvider::boot()`.
 - **Disable:** Set `'throttle' => null` or `'throttle' => false` (for instance, when rate limiting is already handled by an upstream gateway or manually included in `routes.middleware`).
 
