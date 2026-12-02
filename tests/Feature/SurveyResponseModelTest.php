@@ -14,6 +14,7 @@ use DanielCristea\SimpleSurveys\Question;
 use DanielCristea\SimpleSurveys\Survey;
 use DanielCristea\SimpleSurveys\Tests\Support\User;
 use Illuminate\Database\QueryException;
+use Illuminate\Support\Facades\DB;
 
 it('syncs code-registered surveys and questions into the database idempotently', function (): void {
     SimpleSurveys::register(
@@ -151,4 +152,33 @@ it('enforces unique respondent constraint per survey on responses and dismissals
         'respondent_id' => $user->id,
         'dismissed_at' => now(),
     ]))->toThrow(QueryException::class);
+});
+
+it('skips redundant database write queries when syncing an unchanged survey definition', function (): void {
+    $survey = Survey::make('unchanged-sync')
+        ->title('Unchanged Sync')
+        ->banner('Take 10 seconds')
+        ->description('Quick check-in')
+        ->questions([
+            Question::rating('score', 'Score')->scale(1, 5)->required(),
+            Question::select('role', 'Role')->options(['dev' => 'Dev', 'pm' => 'PM']),
+            Question::textarea('notes', 'Notes')->maxLength(500),
+        ]);
+
+    SimpleSurveys::register($survey);
+    SimpleSurveys::sync();
+
+    DB::enableQueryLog();
+    DB::flushQueryLog();
+
+    SimpleSurveys::sync();
+
+    $queries = DB::getQueryLog();
+    $writeQueries = array_filter(
+        $queries,
+        static fn (array $entry): bool => preg_match('/^\s*(insert|update|delete)\b/i', (string) ($entry['query'] ?? '')) === 1,
+    );
+
+    expect($writeQueries)->toBeEmpty()
+        ->and($queries)->toHaveCount(2);
 });
