@@ -128,8 +128,10 @@ final class Widget extends Component
     {
         $identifier = $user->getAuthIdentifier();
         $normalizedId = is_scalar($identifier) ? (string) $identifier : '';
+        $appKey = config('app.key');
+        $secret = is_string($appKey) && $appKey !== '' ? $appKey : 'simple-surveys';
 
-        return substr(hash('sha256', $user::class.':'.$normalizedId), 0, 12);
+        return substr(hash_hmac('sha256', $user::class.':'.$normalizedId, $secret), 0, 12);
     }
 
     public function shouldRender(): bool

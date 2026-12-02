@@ -267,3 +267,19 @@ it('generates distinct widget DOM IDs for keys differing only by underscore vs h
     expect($underscoreHtml)->toContain('id="lss-widget-a_b"')
         ->and($hyphenHtml)->toContain('id="lss-widget-a-b"');
 });
+
+it('keys respondentHash with app.key via HMAC instead of unsalted SHA-256', function (): void {
+    $user = User::create(['name' => 'Hmac User', 'email' => 'hmac-user@example.com']);
+    $unsalted = substr(hash('sha256', $user::class.':'.$user->getAuthIdentifier()), 0, 12);
+
+    config()->set('app.key', 'base64:AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=');
+    $hashA = Widget::hashRespondent($user);
+
+    config()->set('app.key', 'base64:BBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBBB=');
+    $hashB = Widget::hashRespondent($user);
+
+    expect($hashA)->not->toBe($unsalted)
+        ->and($hashB)->not->toBe($unsalted)
+        ->and($hashA)->not->toBe($hashB)
+        ->and(strlen($hashA))->toBe(12);
+});
