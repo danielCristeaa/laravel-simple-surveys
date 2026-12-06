@@ -141,6 +141,20 @@ Then visit `/simple-surveys/admin` to inspect funnel metrics, inline SVG charts 
 
 ---
 
+## AI Coding Assistants (Laravel Boost & Agent Skills)
+
+This package ships an on-demand **Agent Skill** (`resources/boost/skills/simple-surveys/SKILL.md`) and a lightweight **Laravel Boost** guideline (`resources/boost/guidelines/core.blade.php`) with zero runtime overhead:
+
+- **Laravel Boost:** Automatically discovered when you run `php artisan boost:install` or `php artisan boost:update`.
+- **Agent Skills CLI (Claude Code, Cursor, Antigravity, Copilot, Codex, etc.):**
+  ```bash
+  npx skills add danielCristeaa/laravel-simple-surveys
+  ```
+- **Composer Agent Skill Plugin:** Auto-discovered via `extra.ai-agent-skill` in `composer.json` (e.g., `netresearch/composer-agent-skill-plugin`).
+- **Manual setup:** Symlink or copy `vendor/danielcristeaa/laravel-simple-surveys/resources/boost/skills/simple-surveys` into your agent's skills directory (e.g., `.agents/skills/simple-surveys`).
+
+---
+
 ## Testing & Quality
 
 ```bash

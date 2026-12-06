@@ -69,6 +69,7 @@
         }
     },
     "extra": {
+        "ai-agent-skill": "resources/boost/skills/simple-surveys/SKILL.md",
         "laravel": {
             "providers": [
                 "DanielCristea\\SimpleSurveys\\SimpleSurveysServiceProvider"
